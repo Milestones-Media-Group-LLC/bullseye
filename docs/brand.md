@@ -39,11 +39,11 @@ Use the short sequence **Map. Inspect. Verify.** as a repeatable product signatu
 
 **One sentence:**
 
-> Bullseye maps Dart and Flutter workspaces, surfaces framework-aware findings, and provides targeted context through a CLI and MCP server.
+> Bullseye maps Dart and Flutter workspaces, surfaces framework-aware findings, and provides targeted context through a CLI and MCP server, and surfaces file-level warnings through a Dart analyzer plugin.
 
 **Short introduction:**
 
-> A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a concise project map, inspectable architecture findings, and focused diagnostic context. It runs locally and works alongside the Dart analyzer and test runner.
+> A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a concise project map, inspectable architecture findings, and focused diagnostic context. It runs locally, integrates file-level warnings into the Dart analyzer, and works alongside the official Dart MCP server and test runner.
 
 **Long-term direction:**
 

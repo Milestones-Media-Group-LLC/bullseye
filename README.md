@@ -10,11 +10,11 @@ Local, framework-aware architectural intelligence for the Dart™ and Flutter™
 
 **Give every agent a clear target.**
 
-A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate rules against project policy, and distill noisy diagnostics into useful context.
+A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate workspace findings against project policy, and surface file-level warnings directly in the Dart analyzer and IDE.
 
-[Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
+[Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Analyzer plugin](#analyzer-plugin) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
 
-[![Dart CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[Dart CI — build and test results](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml)
 
 ## Map. Inspect. Verify.
 
@@ -33,6 +33,16 @@ Map the field. Aim at the relevant code. Verify the impact.
 Bullseye complements the Dart analyzer and test runner. It does not replace them, guarantee architectural correctness, or require an LLM.
 
 <sub>Dart and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC. Flutter and the related logo are trademarks of Google LLC. Bullseye is an independent project. See the [Dart brand guidelines](https://dart.dev/brand) and [Flutter brand guidelines](https://docs.flutter.dev/brand).</sub>
+
+## Choose your integration
+
+| Surface | Best for |
+| --- | --- |
+| [CLI](packages/bullseye) | Local workspace maps, type queries, structured findings and diagnostic summaries. |
+| [Bullseye MCP](packages/bullseye_mcp) | Targeted workspace context for AI agents. |
+| [Dart analyzer plugin](packages/bullseye_plugin) | File-level architecture, state, logic and UX warnings in `dart analyze`, supported IDEs and the Dart MCP analyzer. |
+
+Use the official Dart and Flutter MCP server alongside Bullseye for language tooling, diagnostics and tests. All three Bullseye surfaces reuse the same domain rules where applicable; workspace-level checks remain in the CLI/MCP graph workflow.
 
 ## Get started
 
@@ -112,7 +122,7 @@ See [MCP documentation](packages/bullseye_mcp/README.md) for the request paramet
 
 ### Analyzer plugin
 
-`bullseye_plugin` is an analysis server plugin (Dart 3.10 and later). File-level Bullseye rules then show up in `dart analyze`, the IDE, and `analyze_files`. Enable it in the application under review:
+`bullseye_plugin` integrates file-level Bullseye rules into the Dart analysis server. Although the Dart plugin API was introduced earlier, this checkout requires Dart 3.13 or newer. Build the Bullseye workspace first to generate the shared domain registry, then add the following to the application's `analysis_options.yaml`:
 
 ```yaml
 plugins:
@@ -122,7 +132,7 @@ plugins:
 
 Restart the analysis server. A warning is reported as `bullseye/<rule>`, with dots in the rule id turned into underscores (`state.flag_soup` becomes `bullseye/state_flag_soup`). Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
 
-Workspace checks need every member pubspec. `melos.flutter_import_in_dart_package` stays on `bullseye_map`. It is not an analyzer diagnostic.
+Workspace checks need every member pubspec. `melos.flutter_import_in_dart_package` stays on `bullseye_map`. It is not an analyzer diagnostic. The current plugin emits warnings and does not apply the workspace's `bullseye.json` severity or disabled-rule configuration; that policy applies to the workspace scan. See the [analyzer plugin guide](packages/bullseye_plugin/README.md) for setup and limits.
 
 
 ## State and architecture
@@ -142,7 +152,7 @@ Customize rule reporting with `bullseye.json` in the target workspace:
 }
 ```
 
-Supported severity values are `info`, `warning`, and `error`. Rules default to warning unless otherwise specified. Severity is reporting metadata, not an automatic failure gate.
+For CLI/MCP workspace findings, supported severity values are `info`, `warning`, and `error`. Rules default to warning unless otherwise specified. Severity is reporting metadata, not an automatic failure gate. Analyzer plugin diagnostics are currently warnings independent of this workspace policy.
 
 ## Architecture
 
@@ -191,7 +201,7 @@ dart run melos run analyze
 dart run melos run test
 ```
 
-[GitHub Actions](../../actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
+[GitHub Actions](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
 
 See the [brand guide](docs/brand.md) and [logo and wordmark creative brief](docs/brand/logo-creative-brief.md) for product positioning and identity. The [visual assets](docs/brand/assets) include editable light and dark marks, wordmarks, hero graphics, and avatar artwork.
 
