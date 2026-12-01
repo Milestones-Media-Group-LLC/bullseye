@@ -47,7 +47,7 @@ Repeat `--root` for each explicitly authorized workspace. Without arguments, the
 
 Do not use this server to format, fix, resolve symbols, manage pub, or inspect a running app. That is the Dart server. Do not use the Dart server to decide the state owner. That is the brief from `bullseye_map`.
 
-If `bullseye_plugin` is enabled in the target app, `analyze_files` already includes Bullseye warnings. Do not map the repo a second time just to rediscover them. `melos.flutter_import_in_dart_package` is still a Bullseye workspace finding, because the analyzer sees one file at a time.
+If the [Dart analyzer plugin](../bullseye_plugin/README.md) is enabled in the target app, `analyze_files` already includes Bullseye warnings. Do not map the repo a second time just to rediscover them. `melos.flutter_import_in_dart_package` is still a Bullseye workspace finding, because the analyzer sees one file at a time.
 
 
 ## Local trust boundary
