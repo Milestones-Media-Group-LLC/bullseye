@@ -97,9 +97,8 @@ The repository is currently private. This guide does not change repository visib
 
 ## Visual preview
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/assets/wordmark-dark.svg">
-  <img src="brand/assets/wordmark-light.svg" alt="Bullseye wordmark: a dart hitting the center of a concentric target" width="440">
-</picture>
+<p align="center">
+  <img src="brand/assets/wordmark-readme.svg" alt="Bullseye wordmark: a dart hitting the center of a concentric target" width="440">
+</p>
 
 Use the [asset library](brand/assets) for theme-specific, monochrome and social-preview variants. The implemented mark uses the standalone dart-and-target symbol with conventional lettering, rather than a modified lowercase y.
