@@ -4,7 +4,38 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.9.0
+
+workspace:
+  - packages/bullseye
+  - packages/bullseye_bloc
+  - packages/bullseye_builder
+  - packages/bullseye_core
+  - packages/bullseye_cupertino
+  - packages/bullseye_flutter
+  - packages/bullseye_getx
+  - packages/bullseye_material
+  - packages/bullseye_mcp
+  - packages/bullseye_melos
+  - packages/bullseye_provider
+  - packages/bullseye_riverpod
 
 dev_dependencies:
-  melos: ^6.3.2
+  melos: ^8.0.0
+
+melos:
+  command:
+    bootstrap:
+      hooks:
+        post: dart run tool/stamp.dart
+
+  scripts:
+    analyze:
+      description: Analyze every package.
+      exec: dart analyze
+    test:
+      description: Test every package.
+      exec: dart test
+    build:
+      description: Compile the CLI and the MCP server into build/.
+      run: dart run tool/build.dart

@@ -4,7 +4,7 @@ The Flutter Unslop skill lives in [skills/flutter-unslop](skills/flutter-unslop)
 
 Hit the screen you meant.
 
-Bullseye is a Melos workspace. Each domain is a package. The binary only assembles them. A build_runner hook reads `lib/bullseye_plugins.yaml` and generates the registry the executable imports.
+Bullseye is a Melos 8 workspace on Dart 3.9. Each domain is a package in the pub workspace. The binary only assembles them. A build_runner hook reads `lib/bullseye_plugins.yaml` and generates the registry the executable imports.
 
 | Package | What it owns |
 |---|---|
