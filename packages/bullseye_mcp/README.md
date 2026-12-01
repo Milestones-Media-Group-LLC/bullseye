@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/assets/wordmark-dark.svg">
+  <img src="../../docs/brand/assets/wordmark-light.svg" alt="Bullseye" width="300">
+</picture>
+
 # Bullseye MCP
 
 **Give every agent a clear target.**

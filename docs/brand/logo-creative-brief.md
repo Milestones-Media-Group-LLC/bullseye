@@ -1,6 +1,6 @@
 # Bullseye — logo and wordmark creative brief
 
-**Status:** Proposed concept directions for maintainer approval. This is a design specification, not a final logo or trademark clearance.
+**Status:** Direct Hit artwork implemented in [assets](assets) for maintainer approval. Alternative concepts remain exploratory; no trademark clearance is implied.
 
 ## Creative thesis
 
@@ -84,7 +84,7 @@ The tagline conveys intent, not a guarantee of correctness. Alternative explorat
 | Favicon | SVG and PNG sizes 16, 32 and 48 px |
 | Master sources | Editable vector paths, palette, font identification and license record |
 
-Keep finished assets under `docs/brand/assets/`. Use original shapes, and retain source files alongside any derived images. The current PR intentionally provides the specification only; actual logo files are not yet finalized or committed.
+Keep finished assets under `docs/brand/assets/`. Use original shapes, and retain source files alongside any derived images. Editable SVG marks, wordmarks, monochrome variants, hero graphics and avatar are now in [assets](assets). Raster exports can be derived from the SVG masters. Final acceptance and external settings changes remain subject to maintainer approval.
 
 ## Acceptance checklist
 
