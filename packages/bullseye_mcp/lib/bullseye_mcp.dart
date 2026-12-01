@@ -6,10 +6,13 @@ import 'package:bullseye/bullseye.dart';
 const serverName = 'Bullseye';
 const serverVersion = '0.1.0';
 
-const instructions = 'Bullseye is the target. Call bullseye_map before you read a Flutter repo. '
-    'Read the brief it returns. Call bullseye_query for one type before opening a second file. '
-    'Call bullseye_analyze and bullseye_test instead of pasting analyzer or test logs. '
-    'One state owner per screen: StatefulWidget, Riverpod, GetX, BLoC, or Provider. Do not mix them.';
+const instructions = 'Register both servers. The official one is `dart mcp-server`. '
+    'Use it for the language: analyze_files, fixes, format, symbols, pub, pub.dev, tests, and a running app. '
+    'When the bullseye analyzer plugin is enabled, those diagnostics already include Bullseye warnings. Do not scan the same files again for the same hits. '
+    'Use Bullseye for the screen. Call bullseye_map before you read a Flutter repo. Read the brief. '
+    'Call bullseye_query before opening a second file. The brief names the one state owner. Do not ask the Dart server which package owns the screen, and do not add a second one. '
+    'bullseye_analyze and bullseye_test only collapse a machine log or a JSON reporter you already have. If the Dart server already returned a short result, do not paste it here. '
+    'melos.flutter_import_in_dart_package is a workspace finding from bullseye_map, not an analyzer diagnostic.';
 
 /// Local stdio trust boundary: roots are configured by the launcher,
 /// not by tool arguments. Canonicalize before checking containment.

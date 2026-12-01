@@ -4,7 +4,7 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.13.0
 
 workspace:
   - packages/bullseye
@@ -17,6 +17,7 @@ workspace:
   - packages/bullseye_material
   - packages/bullseye_mcp
   - packages/bullseye_melos
+  - packages/bullseye_plugin
   - packages/bullseye_provider
   - packages/bullseye_riverpod
 

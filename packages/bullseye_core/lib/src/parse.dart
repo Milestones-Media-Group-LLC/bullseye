@@ -11,8 +11,11 @@ ParsedFile parseDart(String path, String source) {
   final visitor = _References();
   result.unit.accept(visitor);
   int line(int offset) => result.lineInfo.getLocation(offset).lineNumber;
-  String nameOf(NamedType type) =>
-      type.toSource().split('<').first.trim().split('.').last;
+  String nameOf(NamedType type) {
+    final prefix = type.importPrefix?.name.lexeme;
+    final raw = prefix == null ? type.name.lexeme : '$prefix.${type.name.lexeme}';
+    return raw.split('.').last;
+  }
 
   void add({
     required String name,
@@ -49,10 +52,10 @@ ParsedFile parseDart(String path, String source) {
   for (final declaration in result.unit.declarations) {
     if (declaration is ClassDeclaration) {
       add(
-        name: declaration.name.lexeme,
+        name: declaration.namePart.typeName.lexeme,
         kind: 'class',
         declaration: declaration,
-        members: declaration.members,
+        members: declaration.body.members,
         parent: declaration.extendsClause?.superclass,
         mixins: declaration.withClause?.mixinTypes ?? const [],
         interfaces: declaration.implementsClause?.interfaces ?? const [],
@@ -62,21 +65,21 @@ ParsedFile parseDart(String path, String source) {
         name: declaration.name.lexeme,
         kind: 'mixin',
         declaration: declaration,
-        members: declaration.members,
+        members: declaration.body.members,
         interfaces: declaration.implementsClause?.interfaces ?? const [],
       );
     } else if (declaration is EnumDeclaration) {
       add(
-        name: declaration.name.lexeme,
+        name: declaration.namePart.typeName.lexeme,
         kind: 'enum',
         declaration: declaration,
-        members: declaration.members,
+        members: declaration.body.members,
         mixins: declaration.withClause?.mixinTypes ?? const [],
         interfaces: declaration.implementsClause?.interfaces ?? const [],
       );
     } else if (declaration is ExtensionDeclaration && declaration.name != null) {
       add(name: declaration.name!.lexeme, kind: 'extension', declaration: declaration,
-          members: declaration.members);
+          members: declaration.body.members);
     }
   }
   return ParsedFile(
@@ -103,13 +106,13 @@ class _References extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    names.add(node.name);
+    names.add(node.token.lexeme);
     super.visitSimpleIdentifier(node);
   }
 
   @override
   void visitNamedType(NamedType node) {
-    names.add(node.toSource().split('<').first.trim().split('.').last);
+    names.add(node.name.lexeme);
     super.visitNamedType(node);
   }
 
