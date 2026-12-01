@@ -1,6 +1,6 @@
 # Bullseye brand system
 
-Status: proposed brand direction for maintainer approval.
+Status: Direct Hit visual assets implemented; pending maintainer approval.
 
 ## Identity
 
@@ -74,7 +74,7 @@ Proposed design tokens (not application theme changes):
 
 Prefer system sans-serif or a neutral geometric sans for prose; use system monospace for code and graph labels. Use a 4 px spacing grid. Use color to draw attention to a single focus, not to decorate every item.
 
-### Mark and wordmark direction (not finalized)
+### Mark and wordmark — Direct Hit
 
 The preferred concept is **Direct Hit**: a compact concentric target and a single recognizable dart with original geometric fletching striking its center. Use an angular silhouette and independently constructed triangular fins to evoke the developer-tool ecosystem. The target is not a reticle; the visible shaft and tip make the darts metaphor unmistakable.
 
@@ -94,3 +94,12 @@ Suggested GitHub topics for maintainers to apply:
 `dart`, `flutter`, `mcp`, `static-analysis`, `developer-tools`, `code-graph`, `software-architecture`, `state-management`.
 
 The repository is currently private. This guide does not change repository visibility, licensing, or distribution policy.
+
+## Visual preview
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/assets/wordmark-dark.svg">
+  <img src="brand/assets/wordmark-light.svg" alt="Bullseye wordmark: a dart hitting the center of a concentric target" width="440">
+</picture>
+
+Use the [asset library](brand/assets) for theme-specific, monochrome and social-preview variants. The implemented mark uses the standalone dart-and-target symbol with conventional lettering, rather than a modified lowercase y.

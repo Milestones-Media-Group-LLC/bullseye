@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/assets/hero-dark.svg">
+  <img alt="Bullseye — See the codebase. Hit the target. Map. Inspect. Verify." src="docs/brand/assets/hero-light.svg" width="100%">
+</picture>
+
 # Bullseye
 
 **See the codebase. Hit the target.**
@@ -9,6 +14,8 @@ Local, framework-aware architectural intelligence for the Dart™ and Flutter™
 A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate rules against project policy, and distill noisy diagnostics into useful context.
 
 [Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
+
+[![Dart CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
 ## Map. Inspect. Verify.
 
@@ -162,7 +169,7 @@ dart run melos run test
 
 [GitHub Actions](../../actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
 
-See the [brand guide](docs/brand.md) and [logo and wordmark creative brief](docs/brand/logo-creative-brief.md) for product positioning and identity.
+See the [brand guide](docs/brand.md) and [logo and wordmark creative brief](docs/brand/logo-creative-brief.md) for product positioning and identity. The [visual assets](docs/brand/assets) include editable light and dark marks, wordmarks, hero graphics, and avatar artwork.
 
 ---
 
