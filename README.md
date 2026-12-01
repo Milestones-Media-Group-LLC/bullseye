@@ -187,7 +187,7 @@ To add a domain, add its pubspec dependency and registration entry in [bullseye_
 
 *Hit the screen you meant.*
 
-The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction.
+The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction. The [route board](examples) is that screen twice: [before](examples/before) is what agents emit, [after](examples/after) is the sealed union on one Riverpod owner. Both enable the analyzer plugin. Dart CI maps them. Flutter is only required to run them.
 
 The skill is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), CC BY 4.0. See [NOTICE.md](NOTICE.md) for attribution and changes. This attribution applies to the adapted skill; it does not declare a repository-wide license.
 

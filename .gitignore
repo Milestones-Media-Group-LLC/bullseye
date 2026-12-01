@@ -5,3 +5,7 @@ build/
 *.iml
 pubspec_overrides.yaml
 **/pubspec_overrides.yaml
+examples/*/.flutter-plugins
+examples/*/.flutter-plugins-dependencies
+examples/*/.metadata
+examples/*/pubspec.lock
