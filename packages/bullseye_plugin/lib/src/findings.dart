@@ -20,13 +20,18 @@ class BullseyeDiagnostic {
 /// `melos.flutter_import_in_dart_package`, are not here. They need every
 /// member pubspec, which `bullseye_map` has and a single compilation unit does not.
 List<BullseyeDiagnostic> findingsFor(String path, String source) {
-  if (path.contains('.dart_tool') || path.endsWith('.g.dart')) return const [];
+  final key = '$path\x00$source';
+  if (_cachedKey == key && _cachedFindings != null) return _cachedFindings!;
+  if (path.contains('.dart_tool') || path.endsWith('.g.dart')) {
+    return _cachedFindings = _remember(key, const []);
+  }
   final file = parseDart(path, source);
   final hits = <Hit>[
-    for (final plugin in [languagePlugin, ...bullseyePlugins]) ...plugin.scan(file),
+    for (final plugin in [languagePlugin, ...bullseyePlugins])
+      ...plugin.scan(file),
   ];
   final lines = source.split('\n');
-  return [
+  return _remember(key, [
     for (final hit in hits)
       if (hit.line >= 1 && hit.line <= lines.length)
         BullseyeDiagnostic(
@@ -35,7 +40,15 @@ List<BullseyeDiagnostic> findingsFor(String path, String source) {
           length: _length(lines[hit.line - 1]),
           fix: hit.fix,
         ),
-  ];
+  ]);
+}
+
+String? _cachedKey;
+List<BullseyeDiagnostic>? _cachedFindings;
+
+List<BullseyeDiagnostic> _remember(String key, List<BullseyeDiagnostic> found) {
+  _cachedKey = key;
+  return _cachedFindings = found;
 }
 
 int _offset(String source, int line, String text) {
@@ -61,7 +74,6 @@ LintCode codeFor(String rule) => _codes[rule] ?? _fallback;
 const _fallback = LintCode(
   'bullseye',
   'Bullseye {0}',
-  correctionMessage: '{0}',
   severity: DiagnosticSeverity.WARNING,
 );
 
@@ -74,7 +86,6 @@ LintCode _code(String rule) {
   return LintCode(
     name,
     'Bullseye $rule. {0}',
-    correctionMessage: '{0}',
     severity: DiagnosticSeverity.WARNING,
   );
 }
@@ -126,4 +137,7 @@ const _ruleIds = [
   'state.getx.obx_wide',
 ];
 
-List<LintCode> get bullseyeCodes => [for (final rule in _ruleIds) codeFor(rule), _fallback];
+List<LintCode> get bullseyeCodes => [
+  for (final rule in _ruleIds) codeFor(rule),
+  _fallback,
+];
