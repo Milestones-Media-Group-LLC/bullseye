@@ -85,7 +85,8 @@ class RouteBoardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final refreshing = state is RouteBoardReady && state.refreshing;
+    final current = state;
+    final refreshing = current is RouteBoardReady && current.refreshing;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Routes'),
