@@ -1,65 +1,163 @@
 # Bullseye
 
-The Flutter Unslop skill lives in [skills/flutter-unslop](skills/flutter-unslop). It is adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. A small theme demo is in [demo](demo).
+**See the codebase. Hit the target.**
 
-Hit the screen you meant.
+Local, framework-aware architectural intelligence for Dart and Flutter.
 
-Bullseye is a Melos 8 workspace on Dart 3.9. Each domain is a package in the pub workspace. The binary only assembles them. A build_runner hook reads `lib/bullseye_plugins.yaml` and generates the registry the executable imports.
+Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate rules against project policy, and distill noisy diagnostics into useful context.
 
-| Package | What it owns |
-|---|---|
-| `bullseye_core` | The Dart graph, the brief, analyzer and test logs. No Flutter. |
-| `bullseye_flutter` | Framework rules. Not a design kit. |
-| `bullseye_material` | Material misses. Runs only on files that import Material. |
-| `bullseye_cupertino` | Cupertino misses, including mixing the two kits. |
-| `bullseye_riverpod` | Riverpod patterns and anti-patterns. See `patterns.md`. |
-| `bullseye_getx` | GetX. |
-| `bullseye_bloc` | BLoC and Cubit. |
-| `bullseye_provider` | Provider and `ChangeNotifier`. |
-| `bullseye_melos` | Which members are Flutter and which must not import it. |
-| `bullseye_builder` | The build_runner hook. |
-| `bullseye` | The CLI binary. |
-| `bullseye_mcp` | The MCP server. |
+[Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
 
-```
+## Map. Inspect. Verify.
+
+| Map | Inspect | Verify |
+| --- | --- | --- |
+| Build a code graph and concise project brief. | Query types, relationships, state ownership, and policy findings. | Condense analyzer and test output into actionable diagnostics. |
+
+- **Context with a purpose.** Start with the map and inspect the source relevant to your task rather than blindly reading an entire workspace.
+- **Framework-aware analysis.** Dedicated domains cover Flutter, Material, Cupertino, Riverpod, GetX, BLoC, Provider, and Melos.
+- **Evidence over guesses.** Findings include stable rule IDs, locations, remediation, severity, and confidence; name-only graph relationships remain explicitly heuristic.
+- **Local by design.** The CLI and MCP server analyze source on your machine without requiring a model provider or API key. Your MCP client may transmit returned context according to its own configuration.
+- **Policy belongs to the project.** Enable or disable reporting for rules and override severities through workspace configuration.
+
+Bullseye complements the Dart analyzer and test runner. It does not replace them, guarantee architectural correctness, or require an LLM.
+
+## Get started
+
+Requires Dart 3.9 or newer and a compatible Melos 8 environment. Clone this repository, then run the following from its root:
+
+```sh
 dart pub get
 dart run melos bootstrap
-dart run melos run test
 dart run melos run build
 ```
 
-`build` runs `build_runner` in the binary package, then compiles `build/bullseye` and `build/bullseye-mcp`. Adding a domain is a pubspec dependency plus one line in [packages/bullseye/lib/bullseye_plugins.yaml](packages/bullseye/lib/bullseye_plugins.yaml).
+The build produces `build/bullseye` and `build/bullseye-mcp` (platform-specific executable extensions may apply).
 
-## Analysis guarantees and local policy
+From the Bullseye checkout, point the CLI at your application:
 
-The parser uses Dart analyzer syntax trees; it does not resolve symbols against
-the target project's SDK or dependencies. Name-only graph edges and pattern
-findings are explicitly heuristic. Queries rebuild the graph from current
-sources; the MCP process reuses unchanged parsed files. It never trusts a
-previous graph.json as authoritative.
+```sh
+./build/bullseye map /path/to/app
+./build/bullseye brief /path/to/app
+./build/bullseye query RouteBoardReady /path/to/app
+./build/bullseye findings /path/to/app
+```
 
-Run `bullseye findings .` or call `bullseye_findings` for versioned JSON
-containing rule ID, file, line, remediation, severity and confidence. Pattern
-matches also include a column reference. Configure workspace-specific
-exceptions in `bullseye.json`:
+The map writes three inspectable artifacts inside the target workspace:
+
+| Artifact | Purpose |
+| --- | --- |
+| `.bullseye/brief.md` | Compact project overview, state-owner guidance, graph hubs, and suggested source locations. |
+| `.bullseye/scan.md` | Human-readable rule findings and remediation. |
+| `.bullseye/graph.json` | Machine-readable graph and versioned findings. |
+
+The `brief`, `query`, and `findings` commands analyze current inputs rather than depending on a previously written graph. To compress diagnostic logs, run the analyzer or test runner in your application directory and pipe its output to the Bullseye executable:
+
+```sh
+dart analyze --format=machine 2>&1 | /path/to/bullseye/build/bullseye analyze -
+dart test --reporter json | /path/to/bullseye/build/bullseye test -
+```
+
+These commands summarize output; use the original analyzer and test exit statuses when enforcing CI gates.
+
+## Connect an AI agent
+
+Bullseye provides a local stdio Model Context Protocol (MCP) server. Configure a compatible client with the absolute path to the compiled executable and explicitly authorize the workspace:
+
+```json
+{
+  "mcpServers": {
+    "bullseye": {
+      "command": "/absolute/path/to/bullseye/build/bullseye-mcp",
+      "args": ["--root", "/absolute/path/to/app"]
+    }
+  }
+}
+```
+
+The exact configuration location depends on your client. The server supports multiple `--root` arguments; if omitted, the launch directory is the authorized root.
+
+| MCP tool | Purpose |
+| --- | --- |
+| `bullseye_map` | Map a project and return its concise brief. |
+| `bullseye_query` | Inspect a type and related graph edges. |
+| `bullseye_findings` | Return the versioned graph and structured findings. |
+| `bullseye_analyze` | Summarize a supplied analyzer log. |
+| `bullseye_test` | Summarize a supplied JSON test log. |
+
+Start with the map, query relevant types, inspect the actual source where necessary, then use the analyzer and tests to verify changes.
+
+See [MCP documentation](packages/bullseye_mcp/README.md) for the request parameters and trust boundary.
+
+## State and architecture
+
+Bullseye is informed by **State Driven Design**: make state explicit, identify the source of truth, model mutually exclusive states deliberately, and keep rendering separate from state ownership.
+
+The state-management domains help identify common patterns and anti-patterns across the project's existing stack. They are not proof that transitions are valid or that an application has a single correct architecture.
+
+Customize rule reporting with `bullseye.json` in the target workspace:
 
 ```json
 {
   "disabledRules": ["state.future_builder"],
-  "severity": {"state.double_owner": "error"}
+  "severity": {
+    "state.double_owner": "error"
+  }
 }
 ```
 
-Default severity is warning. All existing rule IDs are unchanged. Policies
-override reporting, not code execution. State ownership guidance remains
-advisory.
+Supported severity values are `info`, `warning`, and `error`. Rules default to warning unless otherwise specified. Severity is reporting metadata, not an automatic failure gate.
 
-MCP runs locally with the current directory as its authorized root by default.
-Pass one or more `--root /absolute/workspace` arguments to explicitly scope
-access. Tool arguments cannot grant access to new roots. Paths are canonicalized,
-directory links are not traversed, and symlinked output paths are rejected.
-This is a local trust boundary, not an OS sandbox; use OS-level isolation for
-untrusted or concurrently modified workspaces.
+## Architecture
 
-CI bootstraps the workspace, regenerates the registry, analyzes, tests and
-compiles both executables.
+Bullseye is a Dart pub workspace orchestrated by Melos 8. Its domain plugins contribute analysis independently; the CLI assembles them using a generated registry.
+
+| Package | Responsibility |
+| --- | --- |
+| [`bullseye_core`](packages/bullseye_core) | Dart AST parsing, project graph, policies, briefs, and diagnostic summaries. No Flutter dependency. |
+| [`bullseye_flutter`](packages/bullseye_flutter) | Flutter framework rules. |
+| [`bullseye_material`](packages/bullseye_material) | Material-specific rules. |
+| [`bullseye_cupertino`](packages/bullseye_cupertino) | Cupertino-specific rules and design-kit mixing. |
+| [`bullseye_riverpod`](packages/bullseye_riverpod) | Riverpod patterns and anti-patterns. |
+| [`bullseye_getx`](packages/bullseye_getx) | GetX analysis. |
+| [`bullseye_bloc`](packages/bullseye_bloc) | BLoC and Cubit analysis. |
+| [`bullseye_provider`](packages/bullseye_provider) | Provider and ChangeNotifier analysis. |
+| [`bullseye_melos`](packages/bullseye_melos) | Flutter/Dart workspace boundaries. |
+| [`bullseye_builder`](packages/bullseye_builder) | Plugin registry generation. |
+| [`bullseye`](packages/bullseye) | CLI and assembled domain registry. |
+| [`bullseye_mcp`](packages/bullseye_mcp) | MCP transport and workspace access. |
+
+To add a domain, add its pubspec dependency and registration entry in [bullseye_plugins.yaml](packages/bullseye/lib/bullseye_plugins.yaml), then regenerate the registry with the build command.
+
+## Analysis guarantees and limits
+
+- The parser uses Dart analyzer syntax trees, but does **not** currently resolve symbols against the target SDK or dependencies. Cross-file name matches and pattern-based findings are heuristic.
+- Queries use current inputs. The MCP process reuses exact-match parsed source; graph projections and findings are rebuilt rather than incrementally persisted.
+- The local server canonicalizes paths, does not traverse directory links, and rejects symlinked output paths. Tool arguments cannot grant additional workspace access. This is not an OS sandbox; isolate untrusted or concurrently modified workspaces at the OS level.
+- Findings are evidence for review, not a guarantee that code is correct or secure. No claim of measured token savings or review accuracy is made.
+
+## Flutter Unslop
+
+*Hit the screen you meant.*
+
+The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction.
+
+The skill is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), CC BY 4.0. See [NOTICE.md](NOTICE.md) for attribution and changes. This attribution applies to the adapted skill; it does not declare a repository-wide license.
+
+## Development
+
+```sh
+dart pub get
+dart run melos bootstrap
+dart run melos run build
+dart run melos run analyze
+dart run melos run test
+```
+
+[GitHub Actions](../../actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
+
+See the [brand guide](docs/brand.md) for product positioning and identity.
+
+---
+
+Bullseye · Milestones Media Group

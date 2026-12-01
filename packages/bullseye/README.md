@@ -1,15 +1,38 @@
-# bullseye
+# Bullseye CLI
 
-The CLI half of Bullseye.
+**See the codebase. Hit the target.**
 
+The local command-line interface for Bullseye: framework-aware code maps, architectural findings, and concise diagnostics for Dart and Flutter workspaces.
+
+Build the executable from the [repository root](../../README.md#get-started), then run the following against your application:
+
+```sh
+bullseye map /path/to/app
+bullseye brief /path/to/app
+bullseye query RouteBoardReady /path/to/app
+bullseye findings /path/to/app
 ```
-dart run bin/bullseye.dart map .
-dart run bin/bullseye.dart brief .
-dart run bin/bullseye.dart query RouteBoardReady .
-dart analyze --format=machine | dart run bin/bullseye.dart analyze -
-dart test --reporter json | dart run bin/bullseye.dart test -
+
+Use the absolute executable path if it is not on your PATH.
+
+| Command | Result |
+| --- | --- |
+| `map [dir]` | Writes the brief, scan, and graph into `.bullseye/`. |
+| `brief [dir]` | Prints a fresh brief. |
+| `query <type> [dir]` | Shows current matching types and graph relationships. |
+| `findings [dir]` | Prints versioned JSON graph and findings. |
+| `analyze [file]` | Summarizes machine-format analyzer output. |
+| `test [file]` | Summarizes JSON-reporter test output. |
+
+Pass `-` or omit the file to read diagnostic logs from stdin.
+
+```sh
+dart analyze --format=machine 2>&1 | bullseye analyze -
+dart test --reporter json | bullseye test -
 ```
 
-`map` writes `.bullseye/brief.md`, `.bullseye/scan.md`, and `.bullseye/graph.json`. Read the brief. Query a type before opening another file.
+These summarizers do not replace the original analyzer/test exit statuses.
 
-The scan fixtures in `fixtures/` are the concrete misses: flag soup, a bloc that still uses `mapEventToState`, a god `AppState`, a controller constructed in `build`.
+Start with the brief, inspect relevant types, then review source and verify changes. The [fixtures](fixtures) illustrate state, logic, and UX patterns the domain rules detect.
+
+See [analysis limits](../../README.md#analysis-guarantees-and-limits) and [workspace policy](../../README.md#state-and-architecture).
