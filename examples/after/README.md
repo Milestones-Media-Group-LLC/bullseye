@@ -6,4 +6,6 @@ Sunday is an empty day, so the empty arm is reachable. Refresh keeps the list an
 
 `analysis_options.yaml` enables `bullseye_plugin`. A map of this directory has no hits. Query `RouteBoardReady` before opening a second file.
 
+`flutter test test/screenshot_test.dart` rewrites [the screenshot](../screenshots/after.png).
+
 To run it, see [examples/README.md](../README.md).

@@ -2,6 +2,13 @@
 
 The same screen, twice. [Before](before) is the route board an agent emits from training data. [After](after) is that screen under State Driven Design: one sealed union, one Riverpod owner, a view that only switches.
 
+<p>
+  <img alt="Before" src="screenshots/before.png" width="280">
+  <img alt="After" src="screenshots/after.png" width="280">
+</p>
+
+The root [README](../README.md) has the `bullseye map`, `brief`, and `query` output for both trees.
+
 Both apps enable `bullseye_plugin`. The Dart CI does not run Flutter. It maps both trees from [`examples_test.dart`](../packages/bullseye/test/examples_test.dart) and requires the before app to hit the rules below and the after app to hit none.
 
 ## Map them

@@ -189,6 +189,116 @@ To add a domain, add its pubspec dependency and registration entry in [bullseye_
 
 The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction. The [route board](examples) is that screen twice: [before](examples/before) is what agents emit, [after](examples/after) is the sealed union on one Riverpod owner. Both enable the analyzer plugin. Dart CI maps them. Flutter is only required to run them.
 
+<p>
+  <img alt="Before. Purple seed, a greeting, a glass card." src="examples/screenshots/before.png" width="280">
+  <img alt="After. The day, the list, and the bar stays up." src="examples/screenshots/after.png" width="280">
+</p>
+
+Screenshots are widget tests of the two apps ([before](examples/before/test/screenshot_test.dart), [after](examples/after/test/screenshot_test.dart)), at a 390 by 844 phone. Poppins is bundled in the before app so the template font paints offline. See [OFL.txt](examples/before/assets/fonts/OFL.txt).
+
+### Example output
+
+From the repo root, after `dart run melos run build`:
+
+```text
+$ ./build/bullseye map examples/before
+mapped 3 files, 6 types, 34 slop hits
+stack: riverpod
+owner: Notifier of the sealed union, ConsumerWidget view
+
+$ ./build/bullseye map examples/after
+mapped 4 files, 14 types, 0 slop hits
+stack: riverpod
+owner: Notifier of the sealed union, ConsumerWidget view
+
+$ ./build/bullseye query RouteBoardReady examples/after
+RouteBoardReady [class] lib/route_board.dart:18
+  mods: final
+  <- contains lib/route_board.dart
+  -> extends RouteBoardState (lib/route_board.dart:3)
+  <- ref lib/route_board_controller.dart
+```
+
+The before brief tells you not to open the repo. It names the owner, lists where to read, and estimates the scan against the source:
+
+```text
+Sources: 3 dart files, 199 lines, about 2388 tokens if read whole.
+Stack: riverpod.
+State owner to use: Notifier of the sealed union, ConsumerWidget view.
+About 1104 tokens of scan text versus 2388 of source.
+```
+
+The after brief has nothing to open:
+
+```text
+Sources: 4 dart files, 428 lines, about 5136 tokens if read whole.
+Stack: riverpod.
+State owner to use: Notifier of the sealed union, ConsumerWidget view.
+
+## Slop
+
+0 hits. Fix state first, then logic, then UX.
+
+## Read
+
+No file needs to be opened for slop.
+
+About 12 tokens of scan text versus 5136 of source.
+```
+
+Those token lines are the tool's own estimate for these files, not a benchmark.
+
+<details>
+<summary><code>examples/before</code> scan, 34 hits</summary>
+
+```text
+# Scan
+
+## state (9)
+- state.flag_soup lib/route_board_screen.dart:39 — Replace the flag with a sealed subtype. Loading and failure carry only their own data.
+- state.flag_soup lib/route_board_screen.dart:40 — Replace the flag with a sealed subtype. Loading and failure carry only their own data.
+- state.controller_in_build lib/route_board_screen.dart:63 — Create it in initState and dispose it. A build method that constructs it leaks and resets the cursor.
+- state.future_builder lib/route_board_screen.dart:72 — The screen mode is a sealed union on an owner, not a builder widget.
+- state.double_owner lib/route_board_screen.dart:1 — One owner. The notifier, bloc, cubit, or ChangeNotifier holds the union. The widget does not also setState a copy of it.
+- state.riverpod.state_provider lib/route_board_screen.dart:15 — A Notifier holds the sealed union. StateProvider is a single value, which becomes flag soup.
+- state.riverpod.family_without_autodispose lib/route_board_screen.dart:18 — Family providers for a screen id are autoDispose, unless a documented cache must outlive the screen.
+- state.async_value_and_union lib/route_board_screen.dart:65 — Do not wrap a union that already has loading and failed in AsyncValue. Pick the union.
+- state.riverpod.watch_in_callback lib/route_board_screen.dart:104 — ref.watch in build. ref.read of the notifier inside the callback.
+
+## logic (7)
+- logic.fake_delay lib/route_board_screen.dart:10 — Wait on the real load. A delay exists so a spinner can be seen.
+- logic.fake_delay lib/route_board_screen.dart:50 — Wait on the real load. A delay exists so a spinner can be seen.
+- logic.empty_catch lib/route_board_screen.dart:53 — The failed arm of the union, or rethrow. An empty catch hides the failure.
+- logic.print lib/route_board_screen.dart:69 — Remove it. Logs are not a UI.
+- logic.fake_delay lib/route_board_screen.dart:73 — Wait on the real load. A delay exists so a spinner can be seen.
+- logic.empty_catch lib/route_board_screen.dart:110 — The failed arm of the union, or rethrow. An empty catch hides the failure.
+- logic.await_setstate_without_mounted lib/route_board_screen.dart:1 — After every await, return if the state is not mounted, then setState the next subtype.
+
+## ux (18)
+- ux.screenutil lib/main.dart:3 — Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.
+- ux.screenutil lib/main.dart:19 — Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.
+- ux.purple_seed lib/main.dart:26 — One accent from the product. Purple is the Material template, not a brand.
+- ux.template_font lib/main.dart:27 — Use the family the direction names, usually the theme.
+- ux.screenutil lib/route_board_screen.dart:5 — Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.
+- ux.media_query_size lib/route_board_screen.dart:67 — Use the constraint you were given, or MediaQuery.sizeOf when size is really the input.
+- ux.screenutil lib/route_board_screen.dart:82 — Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.
+- ux.greeting lib/route_board_screen.dart:82 — The title is the page or the period.
+- ux.emoji_icon lib/route_board_screen.dart:82 — Emoji is not an icon. Use the one icon family, or none.
+- ux.screenutil lib/route_board_screen.dart:91 — Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.
+- ux.shrink_wrap lib/route_board_screen.dart:93 — Give the list a bounded viewport. shrinkWrap is an overflow hack, not a layout.
+- ux.exception_string lib/route_board_screen.dart:111 — One sentence the person can act on, plus a retry. Never the exception text.
+- ux.fullscreen_spinner lib/route_board_screen.dart:77 — If this replaces the scaffold, keep the bar and mark the region. A refresh must not clear the page.
+- ux.heavy_type lib/route_board_screen.dart:82 — Weight 400 or 500. Hierarchy comes from size and color.
+- ux.template_font lib/route_board_screen.dart:82 — Use the family the direction names, usually the theme.
+- ux.glass lib/route_board_screen.dart:85 — A raised surface and a hairline. Blur is the Material template.
+- ux.material.card_elevation lib/route_board_screen.dart:88 — A hairline, or no shadow. Elevation is not hierarchy.
+- ux.purple_seed lib/route_board_screen.dart:89 — One accent from the product. Purple is the Material template, not a brand.
+```
+
+</details>
+
+`examples/after` scan is empty: state 0, logic 0, ux 0.
+
 The skill is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), CC BY 4.0. See [NOTICE.md](NOTICE.md) for attribution and changes. This attribution applies to the adapted skill; it does not declare a repository-wide license.
 
 ## Development

@@ -6,4 +6,6 @@ This is the screen Bullseye is for. `analysis_options.yaml` enables `bullseye_pl
 
 Two lines are marked `dart format off`. The emoji rule and `state.riverpod.watch_in_callback` match a single line, and the formatter would split them.
 
+Poppins is bundled under `assets/fonts/` (SIL Open Font License, [OFL.txt](assets/fonts/OFL.txt)) so `google_fonts` can paint the template face without a network fetch. `flutter test test/screenshot_test.dart` rewrites [the screenshot](../screenshots/before.png).
+
 To run it, see [examples/README.md](../README.md).
