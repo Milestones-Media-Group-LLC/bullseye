@@ -1,152 +1,121 @@
-import 'strip.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
 import 'model.dart';
 
-final _decl = RegExp(
-  r'(?:^|\n)[ \t]*((?:(?:sealed|base|final|interface|abstract|mixin)[ \t]+)*)(class|enum|mixin)[ \t]+(\w+)',
-);
-
-final _extension = RegExp(
-  r'(?:^|\n)[ \t]*extension[ \t]+(\w+)[ \t]+on[ \t]+(\w+)',
-);
-
-final _import = RegExp(
-  r'''(?:^|\n)[ \t]*(?:import|export)[ \t]+['"]([^'"]+)['"]''',
-);
-
+/// Syntax-only analysis: does not require a Flutter SDK or resolved dependencies.
 ParsedFile parseDart(String path, String source) {
-  final stripped = stripDart(source);
-  final imports = [for (final match in _import.allMatches(source)) match.group(1)!];
+  final result = parseString(content: source, path: path, throwIfDiagnostics: false);
   final types = <TypeDecl>[];
-  final builds = <Span>[];
+  final visitor = _References();
+  result.unit.accept(visitor);
+  int line(int offset) => result.lineInfo.getLocation(offset).lineNumber;
+  String nameOf(NamedType type) =>
+      type.toSource().split('<').first.trim().split('.').last;
 
-  for (final match in _decl.allMatches(stripped)) {
-    final headerStart = match.end;
-    final brace = stripped.indexOf('{', headerStart);
-    if (brace < 0) continue;
-    final header = stripped.substring(headerStart, brace);
-    final mods = (match.group(1) ?? '')
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-    final decl = TypeDecl(
+  void add({
+    required String name,
+    required String kind,
+    required Declaration declaration,
+    List<ClassMember> members = const [],
+    NamedType? parent,
+    Iterable<NamedType> mixins = const [],
+    Iterable<NamedType> interfaces = const [],
+  }) {
+    final modifiers = <String>[];
+    var token = declaration.beginToken;
+    while (token.offset < declaration.end && token.lexeme != name) {
+      if (const {'sealed', 'base', 'final', 'interface', 'abstract', 'mixin'}
+          .contains(token.lexeme)) {
+        modifiers.add(token.lexeme);
+      }
+      if (token.lexeme == '{' || token.next == null) break;
+      token = token.next!;
+    }
+    types.add(TypeDecl(
       file: path,
-      name: match.group(3)!,
-      kind: match.group(2)!,
-      modifiers: mods,
-      supertype: _firstType(header, 'extends'),
-      mixins: _typeList(header, 'with'),
-      interfaces: _typeList(header, 'implements'),
-      line: lineOf(source, match.start),
-      methods: _methods(stripped, brace),
-    );
-    types.add(decl);
+      name: name,
+      kind: kind,
+      modifiers: modifiers,
+      supertype: parent == null ? null : nameOf(parent),
+      mixins: mixins.map(nameOf).toList(),
+      interfaces: interfaces.map(nameOf).toList(),
+      line: line(declaration.offset),
+      methods: members.whereType<MethodDeclaration>().map((m) => m.name.lexeme).toList(),
+    ));
   }
 
-  for (final match in _extension.allMatches(stripped)) {
-    types.add(
-      TypeDecl(
-        file: path,
-        name: match.group(1)!,
-        kind: 'extension',
-        modifiers: const [],
-        supertype: match.group(2),
-        mixins: const [],
-        interfaces: const [],
-        line: lineOf(source, match.start),
-        methods: const [],
-      ),
-    );
+  for (final declaration in result.unit.declarations) {
+    if (declaration is ClassDeclaration) {
+      add(
+        name: declaration.name.lexeme,
+        kind: 'class',
+        declaration: declaration,
+        members: declaration.members,
+        parent: declaration.extendsClause?.superclass,
+        mixins: declaration.withClause?.mixinTypes ?? const [],
+        interfaces: declaration.implementsClause?.interfaces ?? const [],
+      );
+    } else if (declaration is MixinDeclaration) {
+      add(
+        name: declaration.name.lexeme,
+        kind: 'mixin',
+        declaration: declaration,
+        members: declaration.members,
+        interfaces: declaration.implementsClause?.interfaces ?? const [],
+      );
+    } else if (declaration is EnumDeclaration) {
+      add(
+        name: declaration.name.lexeme,
+        kind: 'enum',
+        declaration: declaration,
+        members: declaration.members,
+        mixins: declaration.withClause?.mixinTypes ?? const [],
+        interfaces: declaration.implementsClause?.interfaces ?? const [],
+      );
+    } else if (declaration is ExtensionDeclaration && declaration.name != null) {
+      add(name: declaration.name!.lexeme, kind: 'extension', declaration: declaration,
+          members: declaration.members);
+    }
   }
-
-  builds.addAll(_buildSpans(stripped));
   return ParsedFile(
     path: path,
-    imports: imports,
+    imports: [
+      for (final directive in result.unit.directives)
+        if (directive is NamespaceDirective && directive.uri.stringValue != null)
+          directive.uri.stringValue!,
+    ],
     types: types,
-    buildSpans: builds,
+    buildSpans: [
+      for (final method in visitor.builds)
+        Span(line(method.offset), line(method.end > method.offset ? method.end - 1 : method.end)),
+    ],
     source: source,
+    identifiers: visitor.names,
+    syntaxErrorCount: result.errors.length,
   );
 }
 
-String? _firstType(String header, String keyword) {
-  final match = RegExp('$keyword\\s+(\\w+)').firstMatch(header);
-  return match?.group(1);
-}
+class _References extends RecursiveAstVisitor<void> {
+  final names = <String>{};
+  final builds = <MethodDeclaration>[];
 
-List<String> _typeList(String header, String keyword) {
-  final match = RegExp('$keyword\\s+([^{]+)').firstMatch(header);
-  if (match == null) return const [];
-  return [
-    for (final part in match.group(1)!.split(','))
-      if (RegExp(r'(\w+)').firstMatch(part.trim()) case final found?) found.group(1)!,
-  ];
-}
-
-List<String> _methods(String stripped, int braceIndex) {
-  final names = <String>[];
-  var depth = 0;
-  for (var i = braceIndex; i < stripped.length; i++) {
-    final char = stripped[i];
-    if (char == '{') {
-      depth++;
-    } else if (char == '}') {
-      depth--;
-      if (depth == 0) break;
-    } else if (char == '(' && depth == 1) {
-      final name = _identifierBefore(stripped, i);
-      if (name != null && !_noiseMethod.contains(name)) names.add(name);
-    }
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    names.add(node.name);
+    super.visitSimpleIdentifier(node);
   }
-  return names;
-}
 
-List<Span> _buildSpans(String stripped) {
-  final spans = <Span>[];
-  final pattern = RegExp(r'\b(?:Widget\s+build\s*\(|build\s*\(\s*BuildContext\b)');
-  for (final match in pattern.allMatches(stripped)) {
-    final brace = stripped.indexOf('{', match.end);
-    if (brace < 0) continue;
-    var depth = 0;
-    var end = brace;
-    for (var i = brace; i < stripped.length; i++) {
-      if (stripped[i] == '{') {
-        depth++;
-      } else if (stripped[i] == '}') {
-        depth--;
-        if (depth == 0) {
-          end = i;
-          break;
-        }
-      }
-    }
-    spans.add(Span(lineOf(stripped, brace), lineOf(stripped, end)));
+  @override
+  void visitNamedType(NamedType node) {
+    names.add(node.toSource().split('<').first.trim().split('.').last);
+    super.visitNamedType(node);
   }
-  return spans;
-}
 
-String? _identifierBefore(String source, int index) {
-  var i = index - 1;
-  while (i >= 0 && source[i].trim().isEmpty) {
-    i--;
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    if (node.name.lexeme == 'build') builds.add(node);
+    super.visitMethodDeclaration(node);
   }
-  final end = i + 1;
-  while (i >= 0 && _isIdent(source[i])) {
-    i--;
-  }
-  if (end == i + 1) return null;
-  return source.substring(i + 1, end);
 }
-
-bool _isIdent(String char) {
-  final code = char.codeUnitAt(0);
-  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || char == '_';
-}
-
-const _noiseMethod = {
-  'if',
-  'for',
-  'while',
-  'switch',
-  'catch',
-  'return',
-};

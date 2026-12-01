@@ -1,0 +1,24 @@
+name: Dart CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart run melos bootstrap
+      - run: dart run melos run build
+      - run: dart run melos run analyze
+      - run: dart run melos run test

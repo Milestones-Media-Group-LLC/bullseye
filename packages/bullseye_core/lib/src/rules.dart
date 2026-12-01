@@ -29,7 +29,9 @@ List<Hit> scanLines(ParsedFile file, List<LineRule> rules) {
       if (!rule.pattern.hasMatch(line)) continue;
       if (rule.inBuild && !file.buildSpans.any((span) => span.contains(lineNo))) continue;
       if (!seen.add('${rule.rule}:$lineNo')) continue;
-      hits.add(Hit(group: rule.group, rule: rule.rule, file: file.path, line: lineNo, fix: rule.fix));
+      final match = rule.pattern.firstMatch(line)!;
+      hits.add(Hit(group: rule.group, rule: rule.rule, file: file.path, line: lineNo,
+          fix: rule.fix, evidence: 'pattern match at column ${match.start + 1}'));
     }
   }
   return hits;

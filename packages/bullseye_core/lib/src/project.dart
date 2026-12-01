@@ -5,6 +5,7 @@ import 'core_plugin.dart';
 import 'model.dart';
 import 'parse.dart';
 import 'plugin.dart';
+import 'policy.dart';
 
 const outDirName = '.bullseye';
 
@@ -42,9 +43,33 @@ class ProjectMap {
   final String ownerAdvice;
 }
 
-ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []}) {
+/// Reuse syntax trees only when the exact source is unchanged. The graph,
+/// workspace policy and plugin findings are rebuilt on every request.
+class ParseCache {
+  final _files = <String, ParsedFile>{};
+  int reused = 0;
+
+  ParsedFile parse(String path, String source) {
+    final existing = _files[path];
+    if (existing != null && existing.source == source) {
+      reused++;
+      return existing;
+    }
+    return _files[path] = parseDart(path, source);
+  }
+
+  void retain(Set<String> paths) {
+    _files.removeWhere((path, _) => !paths.contains(path));
+  }
+}
+
+ProjectMap mapDirectory(Directory root, {
+  List<BullseyePlugin> plugins = const [],
+  ParseCache? cache,
+}) {
+  if (cache != null) cache.reused = 0;
   final pubspec = File('${root.path}/pubspec.yaml');
-  final pubspecText = pubspec.existsSync() ? pubspec.readAsStringSync() : '';
+  final pubspecText = FileSystemEntity.typeSync(pubspec.path, followLinks: false) == FileSystemEntityType.file ? pubspec.readAsStringSync() : '';
   final packageName = _pubspecName(pubspecText);
   final active = [languagePlugin, ...plugins.where((plugin) => plugin.id != languagePlugin.id)];
   final stack = [for (final plugin in active) if (plugin.stackOf(pubspecText) case final id?) id];
@@ -55,14 +80,15 @@ ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []
     final relative = _relative(root, file);
     final source = file.readAsStringSync();
     sourceLines += '\n'.allMatches(source).length + 1;
-    parsed.add(parseDart(relative, source));
+    parsed.add(cache?.parse(relative, source) ?? parseDart(relative, source));
   }
 
-  final hits = [
+  cache?.retain(parsed.map((file) => file.path).toSet());
+  final hits = RulePolicy.read(root).apply([
     for (final file in parsed)
       for (final plugin in active) ...plugin.scan(file),
     for (final plugin in active) ...plugin.scanWorkspace(root, parsed),
-  ];
+  ]);
   final byName = <String, List<TypeDecl>>{};
   for (final file in parsed) {
     for (final type in file.types) {
@@ -72,17 +98,18 @@ ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []
 
   final nodes = <Map<String, Object?>>[];
   final edges = <Map<String, Object?>>[];
-  final fileIds = <String>{};
+  final fileIds = {for (final file in parsed) 'f:${file.path}'};
 
   for (final file in parsed) {
     final fileId = 'f:${file.path}';
-    fileIds.add(fileId);
+
     nodes.add({
       'id': fileId,
       'kind': 'file',
       'name': file.path,
       'line': 1,
       'owners': _owners(file, active),
+      'syntaxErrorCount': file.syntaxErrorCount,
     });
     for (final type in file.types) {
       nodes.add({
@@ -106,7 +133,7 @@ ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []
     }
     for (final import in file.imports) {
       final target = _resolveImport(file.path, import, packageName);
-      if (target == null) {
+      if (target == null || !fileIds.contains('f:$target')) {
         edges.add({'from': fileId, 'to': 'pkg:$import', 'rel': 'imports'});
       } else {
         edges.add({'from': fileId, 'to': 'f:$target', 'rel': 'imports'});
@@ -114,15 +141,17 @@ ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []
     }
   }
 
+  // Name-only references are explicitly heuristic. Do not invent edges
+  // when several declarations share the same unqualified name.
   for (final file in parsed) {
-    for (final type in file.types) {
-      if (type.name.length < 4 || _commonTypes.contains(type.name)) continue;
-      final pattern = RegExp('\\b${RegExp.escape(type.name)}\\b');
-      for (final other in parsed) {
-        if (other.path == file.path) continue;
-        if (!pattern.hasMatch(other.source)) continue;
-        edges.add({'from': 'f:${other.path}', 'to': type.id, 'rel': 'ref'});
-      }
+    for (final name in file.identifiers.toList()..sort()) {
+      if (name.length < 4 || _commonTypes.contains(name)) continue;
+      final matches = byName[name];
+      if (matches == null || matches.length != 1) continue;
+      final type = matches.single;
+      if (type.file == file.path) continue;
+      edges.add({'from': 'f:${file.path}', 'to': type.id, 'rel': 'ref',
+        'confidence': 'heuristic'});
     }
   }
 
@@ -130,6 +159,7 @@ ProjectMap mapDirectory(Directory root, {List<BullseyePlugin> plugins = const []
     final to = edge['to'];
     if (to is! String || !to.startsWith('name:')) continue;
     final matches = byName[to.substring(5)];
+    edge['confidence'] = 'heuristic';
     if (matches != null && matches.length == 1) edge['to'] = matches.first.id;
   }
 
@@ -160,10 +190,34 @@ String mapSummary(ProjectMap project) {
 
 void writeMap(Directory root, ProjectMap project) {
   final out = Directory('${root.path}/$outDirName');
+  final kind = FileSystemEntity.typeSync(out.path, followLinks: false);
+  if (kind != FileSystemEntityType.notFound && kind != FileSystemEntityType.directory) {
+    throw const FileSystemException('Unsafe .bullseye output directory');
+  }
   out.createSync(recursive: true);
-  File('${out.path}/graph.json').writeAsStringSync(jsonEncode(project.graph.toJson()));
-  File('${out.path}/brief.md').writeAsStringSync(renderBrief(project));
-  File('${out.path}/scan.md').writeAsStringSync(renderScan(project.graph.hits));
+  final outputs = {
+    'graph.json': jsonEncode(project.graph.toJson()),
+    'brief.md': renderBrief(project),
+    'scan.md': renderScan(project.graph.hits),
+  };
+  for (final name in outputs.keys) {
+    final target = '${out.path}/$name';
+    final type = FileSystemEntity.typeSync(target, followLinks: false);
+    if (type != FileSystemEntityType.notFound && type != FileSystemEntityType.file) {
+      throw const FileSystemException('Unsafe Bullseye output file');
+    }
+  }
+  final temp = out.createTempSync('.write-');
+  try {
+    for (final entry in outputs.entries) {
+      File('${temp.path}/${entry.key}').writeAsStringSync(entry.value, flush: true);
+    }
+    for (final name in outputs.keys) {
+      File('${temp.path}/$name').renameSync('${out.path}/$name');
+    }
+  } finally {
+    temp.deleteSync(recursive: true);
+  }
 }
 
 Graph loadGraph(File file) {
@@ -185,6 +239,7 @@ String renderBrief(ProjectMap project) {
       'Sources: ${graph.files} dart files, ${graph.sourceLines} lines, about $sourceTokens tokens if read whole.',
     )
     ..writeln('Read this brief, then query a name. Do not open a file that is not listed under Read.')
+    ..writeln('Resolution: syntax-only; cross-file name matches are heuristic.')
     ..writeln('Stack: ${graph.stack.isEmpty ? 'none detected' : graph.stack.join(', ')}.')
     ..writeln('State owner to use: ${project.ownerAdvice}.')
     ..writeln()
