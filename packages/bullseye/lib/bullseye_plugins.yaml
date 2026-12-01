@@ -1,0 +1,9 @@
+plugins:
+  - bullseye_flutter
+  - bullseye_material
+  - bullseye_cupertino
+  - bullseye_riverpod
+  - bullseye_getx
+  - bullseye_bloc
+  - bullseye_provider
+  - bullseye_melos

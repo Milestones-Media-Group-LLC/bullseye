@@ -1,0 +1,17 @@
+name: bullseye_mcp
+description: MCP server for Bullseye. Tools return a brief, a query, or a collapsed log.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  bullseye:
+    path: ../bullseye
+
+dev_dependencies:
+  test: ^1.25.8
+
+executables:
+  bullseye_mcp:

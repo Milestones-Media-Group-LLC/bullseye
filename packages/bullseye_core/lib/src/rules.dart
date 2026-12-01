@@ -1,0 +1,38 @@
+import 'model.dart';
+
+class LineRule {
+  LineRule({
+    required this.group,
+    required this.rule,
+    required String pattern,
+    required this.fix,
+    this.inBuild = false,
+    bool caseSensitive = true,
+  }) : pattern = RegExp(pattern, caseSensitive: caseSensitive);
+
+  final String group;
+  final String rule;
+  final RegExp pattern;
+  final String fix;
+  final bool inBuild;
+}
+
+/// Applies line rules. One hit per rule per line.
+List<Hit> scanLines(ParsedFile file, List<LineRule> rules) {
+  final hits = <Hit>[];
+  final seen = <String>{};
+  final lines = file.source.split('\n');
+  for (var index = 0; index < lines.length; index++) {
+    final line = lines[index];
+    final lineNo = index + 1;
+    for (final rule in rules) {
+      if (!rule.pattern.hasMatch(line)) continue;
+      if (rule.inBuild && !file.buildSpans.any((span) => span.contains(lineNo))) continue;
+      if (!seen.add('${rule.rule}:$lineNo')) continue;
+      hits.add(Hit(group: rule.group, rule: rule.rule, file: file.path, line: lineNo, fix: rule.fix));
+    }
+  }
+  return hits;
+}
+
+bool imports(ParsedFile file, String fragment) => file.imports.any((uri) => uri.contains(fragment));

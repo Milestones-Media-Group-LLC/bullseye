@@ -1,0 +1,7 @@
+builders:
+  registry:
+    import: "package:bullseye_builder/builder.dart"
+    builder_factories: ["registryBuilder"]
+    build_extensions: { "lib/bullseye_plugins.yaml": ["lib/src/generated/registry.g.dart"] }
+    auto_apply: dependents
+    build_to: source

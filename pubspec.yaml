@@ -1,0 +1,10 @@
+name: bullseye_workspace
+description: Bullseye workspace. The CLI and the MCP server.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  melos: ^6.3.2

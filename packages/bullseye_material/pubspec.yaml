@@ -1,0 +1,14 @@
+name: bullseye_material
+description: Material anti-patterns for Bullseye. Kept out of the Cupertino package.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  bullseye_core:
+    path: ../bullseye_core
+
+dev_dependencies:
+  test: ^1.25.8

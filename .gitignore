@@ -1,0 +1,7 @@
+.dart_tool/
+.bullseye/
+build/
+.idea/
+*.iml
+pubspec_overrides.yaml
+**/pubspec_overrides.yaml

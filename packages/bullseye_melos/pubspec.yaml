@@ -1,0 +1,14 @@
+name: bullseye_melos
+description: Melos workspace rules for Bullseye. Sees which packages are Flutter and which are not.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  bullseye_core:
+    path: ../bullseye_core
+
+dev_dependencies:
+  test: ^1.25.8

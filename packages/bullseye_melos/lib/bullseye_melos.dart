@@ -1,0 +1,57 @@
+import 'dart:io';
+
+import 'package:bullseye_core/bullseye_core.dart';
+
+const bullseyePlugin = MelosPlugin();
+
+class MelosPlugin extends BullseyePlugin {
+  const MelosPlugin() : super(id: 'melos', advice: '');
+
+  @override
+  List<Hit> scanWorkspace(Directory root, List<ParsedFile> files) {
+    final melos = File('${root.path}/melos.yaml');
+    if (!melos.existsSync()) return const [];
+    final hits = <Hit>[];
+    for (final member in _members(root, melos.readAsStringSync())) {
+      final pubspecFile = File('${member.path}/pubspec.yaml');
+      if (!pubspecFile.existsSync()) continue;
+      final pubspec = pubspecFile.readAsStringSync();
+      final usesFlutterSdk = pubspec.contains('sdk: flutter');
+      if (usesFlutterSdk) continue;
+      final imported = files.any((file) {
+        final prefix = _relative(root, member);
+        return file.path.startsWith(prefix) && file.imports.any((uri) => uri.startsWith('package:flutter/'));
+      });
+      if (!imported) continue;
+      hits.add(Hit(
+        group: 'logic',
+        rule: 'melos.flutter_import_in_dart_package',
+        file: _relative(root, member),
+        line: 1,
+        fix: 'This Melos package does not depend on the Flutter SDK, but it imports package:flutter. Move the widget into a Flutter package.',
+      ));
+    }
+    return hits;
+  }
+}
+
+Iterable<Directory> _members(Directory root, String melos) sync* {
+  final globs = RegExp(r'^\s+-\s+(\S+)', multiLine: true).allMatches(melos).map((match) => match.group(1)!);
+  for (final glob in globs) {
+    final base = glob.split('*').first.replaceAll(RegExp(r'/$'), '');
+    final dir = Directory(base.isEmpty ? root.path : '${root.path}/$base');
+    if (!dir.existsSync()) continue;
+    if (File('${dir.path}/pubspec.yaml').existsSync() && dir.path != root.path) yield dir;
+    for (final entity in dir.listSync(recursive: true).whereType<Directory>()) {
+      if (entity.path.contains('.dart_tool')) continue;
+      if (File('${entity.path}/pubspec.yaml').existsSync()) yield entity;
+    }
+  }
+}
+
+String _relative(Directory root, Directory dir) {
+  final rootPath = root.absolute.path.endsWith('/') ? root.absolute.path : '${root.absolute.path}/';
+  final path = dir.absolute.path;
+  final relative = path.startsWith(rootPath) ? path.substring(rootPath.length) : path;
+  return relative.endsWith('/') ? relative : '$relative/';
+}
