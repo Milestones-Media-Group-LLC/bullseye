@@ -8,6 +8,8 @@ Status: proposed brand direction for maintainer approval.
 | --- | --- |
 | Product name | Bullseye |
 | Primary tagline | See the codebase. Hit the target. |
+| Agent-facing line | Give every agent a clear target. |
+| Brand metaphor | A faceted dart strikes the center of a target: focused context, directed action, verified impact. |
 | Category | Local, framework-aware architectural intelligence |
 | Initial ecosystem | Dart and Flutter |
 | Audience | Developers, platform engineers, and AI coding agents |
@@ -17,13 +19,17 @@ Status: proposed brand direction for maintainer approval.
 
 Bullseye is tooling for people and agents, not an AI model or a replacement for the compiler, analyzer, or tests.
 
+### The metaphor
+
+A dart needs a target. An agent needs context. The name connects the language ecosystem with a familiar act of precision. The target represents the workspace and relevant code; the original angular fletching represents the Dart ecosystem; the flight path represents an agent's directed workflow; the center represents the selected code or finding. The tool guides the developer or agent, rather than claiming to execute autonomous changes or guarantee their correctness.
+
 ### Message hierarchy
 
 1. **See the codebase.** Start with a concise project map and source relationships.
 2. **Hit the target.** Locate relevant code and evaluate architecture rules using inspectable evidence.
 3. **Verify the change.** Use the analyzer and tests; Bullseye helps make the output easier to consume.
 
-Use the short sequence **Map. Inspect. Verify.** as a repeatable product signature.
+Use the short sequence **Map. Inspect. Verify.** as a repeatable product signature. In campaign or illustration copy, the supporting rhythm is **Map the field. Aim at the relevant code. Verify the impact.** Keep these roles distinct: the primary tagline is the promise, the agent-facing line is the audience hook, and the signature is the workflow.
 
 ## Copy library
 
@@ -37,7 +43,7 @@ Use the short sequence **Map. Inspect. Verify.** as a repeatable product signatu
 
 **Short introduction:**
 
-> See the codebase. Hit the target. Bullseye gives developers and AI coding agents a concise project map, inspectable architecture findings, and focused diagnostic context. It runs locally and works alongside the Dart analyzer and test runner.
+> A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a concise project map, inspectable architecture findings, and focused diagnostic context. It runs locally and works alongside the Dart analyzer and test runner.
 
 **Long-term direction:**
 
@@ -53,7 +59,7 @@ Use **Bullseye** for the product; use lowercase `bullseye` for commands, package
 
 ## Visual direction
 
-The identity should evoke a precise analytical instrument, not a weapon, sport mascot, or AI chatbot. Use a sparse technical aesthetic, asymmetric composition when useful, and one warm accent. No gradients, neon glow, or generic AI brain motifs.
+The identity should evoke a precise analytical instrument using the recognizable game of darts as its metaphor, not a weapon, sport mascot, or AI chatbot. Use a sparse technical aesthetic, asymmetric composition when useful, and one warm accent. No gradients, neon glow, or generic AI brain motifs.
 
 Proposed design tokens (not application theme changes):
 
@@ -68,11 +74,17 @@ Proposed design tokens (not application theme changes):
 
 Prefer system sans-serif or a neutral geometric sans for prose; use system monospace for code and graph labels. Use a 4 px spacing grid. Use color to draw attention to a single focus, not to decorate every item.
 
-### Mark direction (not a finalized logo)
+### Mark and wordmark direction (not finalized)
 
-A compact target formed from two geometric rings and a distinct focal point, with one intentional interruption to suggest graph navigation and selected context. It should read at 16 px, work in monochrome, and avoid weapon sights or a crosshair motif. Pair with the plain wordmark **Bullseye**. Design light and dark lockups, a square avatar, and a repository social preview once the direction is approved.
+The preferred concept is **Direct Hit**: a compact concentric target and a single recognizable dart with original geometric fletching striking its center. Use an angular silhouette and independently constructed triangular fins to evoke the developer-tool ecosystem. The target is not a reticle; the visible shaft and tip make the darts metaphor unmistakable.
 
-This guide proposes visual language; no final logo, typeface license, trademark clearance, or external brand availability assessment is implied.
+The wordmark is **Bullseye**, with a neutral, confident sans-serif base and an optional custom angular lowercase y as a subtle fletching reference. The primary mark does the visual storytelling. Preserve readability; do not replace multiple letters with symbols.
+
+See the [logo and wordmark creative brief](brand/logo-creative-brief.md) for three distinct concept directions, layout, production requirements, and acceptance criteria.
+
+### Ecosystem trademark boundary
+
+The [Dart brand guidelines](https://dart.dev/brand) prohibit incorporating Dart trademarks into another product's branding or modifying its logo without permission. The [Flutter brand guidelines](https://docs.flutter.dev/brand) similarly restrict use of Flutter trademarks. Use original geometry, not traced, recolored, rotated or embedded official assets or confusingly similar shapes. Do not suggest official Google affiliation. No trademark clearance or permission has been obtained. Keep any separately permitted ecosystem logos distinct from the Bullseye mark.
 
 ## Repository presentation
 
