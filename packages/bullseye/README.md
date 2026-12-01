@@ -2,6 +2,8 @@
 
 **See the codebase. Hit the target.**
 
+Map the field. Aim at the relevant code. Verify the impact.
+
 The local command-line interface for Bullseye: framework-aware code maps, architectural findings, and concise diagnostics for Dart and Flutter workspaces.
 
 Build the executable from the [repository root](../../README.md#get-started), then run the following against your application:

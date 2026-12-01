@@ -2,13 +2,17 @@
 
 **See the codebase. Hit the target.**
 
-Local, framework-aware architectural intelligence for Dart and Flutter.
+Local, framework-aware architectural intelligence for the Dart™ and Flutter™ ecosystems.
 
-Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate rules against project policy, and distill noisy diagnostics into useful context.
+**Give every agent a clear target.**
+
+A dart needs a target. An agent needs context. Bullseye gives developers and AI coding agents a compact map of a workspace, its state ownership, and its architectural findings. Navigate directly to relevant code, evaluate rules against project policy, and distill noisy diagnostics into useful context.
 
 [Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
 
 ## Map. Inspect. Verify.
+
+Map the field. Aim at the relevant code. Verify the impact.
 
 | Map | Inspect | Verify |
 | --- | --- | --- |
@@ -21,6 +25,8 @@ Bullseye gives developers and AI coding agents a compact map of a workspace, its
 - **Policy belongs to the project.** Enable or disable reporting for rules and override severities through workspace configuration.
 
 Bullseye complements the Dart analyzer and test runner. It does not replace them, guarantee architectural correctness, or require an LLM.
+
+<sub>Dart and the related logo are trademarks of Google LLC. We are not endorsed by or affiliated with Google LLC. Flutter and the related logo are trademarks of Google LLC. Bullseye is an independent project. See the [Dart brand guidelines](https://dart.dev/brand) and [Flutter brand guidelines](https://docs.flutter.dev/brand).</sub>
 
 ## Get started
 
@@ -156,7 +162,7 @@ dart run melos run test
 
 [GitHub Actions](../../actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
 
-See the [brand guide](docs/brand.md) for product positioning and identity.
+See the [brand guide](docs/brand.md) and [logo and wordmark creative brief](docs/brand/logo-creative-brief.md) for product positioning and identity.
 
 ---
 

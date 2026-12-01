@@ -1,6 +1,8 @@
 # Bullseye MCP
 
-**Targeted code context for AI agents.**
+**Give every agent a clear target.**
+
+Targeted code context for AI agents.
 
 Bullseye exposes local Dart and Flutter project analysis to compatible Model Context Protocol clients through a stdio server. It does not call an LLM or require a model API key.
 
