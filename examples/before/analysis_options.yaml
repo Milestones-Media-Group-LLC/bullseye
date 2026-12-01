@@ -1,0 +1,5 @@
+include: package:flutter_lints/flutter.yaml
+
+plugins:
+  bullseye_plugin:
+    path: ../../packages/bullseye_plugin

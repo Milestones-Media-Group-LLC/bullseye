@@ -13,6 +13,8 @@ Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. Keep that credit
 
 Agents write the Flutter they were trained on. That corpus is the counter app, StackOverflow constraint hacks, GetX snackbars, `flutter_screenutil` Figma ports, and purple `ColorScheme.fromSeed` dashboards. Beginners ship that. Experienced apps ship a more abstract version of it. The skill exists to refuse both.
 
+The reference pair is [examples/before](../../examples/before) and [examples/after](../../examples/after). Same route board, same `flutter_riverpod` dependency. Read them when the shape of a finished screen is unclear. Do not copy the route domain into another product.
+
 The features, copy facts, and order of sections stay. What changes is that every screen mode is a sealed subtype, and every size, color, word, and motion is deliberate.
 
 ## Run
