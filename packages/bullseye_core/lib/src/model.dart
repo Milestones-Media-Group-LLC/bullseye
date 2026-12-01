@@ -42,6 +42,8 @@ class ParsedFile {
     required this.types,
     required this.buildSpans,
     required this.source,
+    this.identifiers = const {},
+    this.syntaxErrorCount = 0,
   });
 
   final String path;
@@ -49,9 +51,14 @@ class ParsedFile {
   final List<TypeDecl> types;
   final List<Span> buildSpans;
   final String source;
+  final Set<String> identifiers;
+  final int syntaxErrorCount;
 
   int get lines => '\n'.allMatches(source).length + 1;
 }
+
+enum Severity { info, warning, error }
+enum Confidence { heuristic, syntactic, semantic }
 
 class Hit {
   const Hit({
@@ -60,6 +67,9 @@ class Hit {
     required this.file,
     required this.line,
     required this.fix,
+    this.severity = Severity.warning,
+    this.confidence = Confidence.heuristic,
+    this.evidence,
   });
 
   final String group;
@@ -67,6 +77,15 @@ class Hit {
   final String file;
   final int line;
   final String fix;
+  final Severity severity;
+  final Confidence confidence;
+  final String? evidence;
+
+  Map<String, Object?> toJson() => {
+    'group': group, 'rule': rule, 'file': file, 'line': line, 'fix': fix,
+    'severity': severity.name, 'confidence': confidence.name,
+    if (evidence != null) 'evidence': evidence,
+  };
 }
 
 class Graph {
@@ -87,20 +106,15 @@ class Graph {
   final int sourceLines;
 
   Map<String, Object?> toJson() => {
+        'schemaVersion': 2,
+        'resolution': 'syntax-only',
         'files': files,
         'sourceLines': sourceLines,
         'stack': stack,
         'nodes': nodes,
         'edges': edges,
         'hits': [
-          for (final hit in hits)
-            {
-              'group': hit.group,
-              'rule': hit.rule,
-              'file': hit.file,
-              'line': hit.line,
-              'fix': hit.fix,
-            },
+          for (final hit in hits) hit.toJson(),
         ],
       };
 
@@ -120,6 +134,9 @@ class Graph {
             file: raw['file'] as String,
             line: raw['line'] as int,
             fix: raw['fix'] as String,
+            severity: Severity.values.byName(raw['severity'] as String? ?? 'warning'),
+            confidence: Confidence.values.byName(raw['confidence'] as String? ?? 'heuristic'),
+            evidence: raw['evidence'] as String?,
           ),
       ],
       files: json['files']! as int,

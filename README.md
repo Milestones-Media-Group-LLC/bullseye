@@ -29,3 +29,37 @@ dart run melos run build
 ```
 
 `build` runs `build_runner` in the binary package, then compiles `build/bullseye` and `build/bullseye-mcp`. Adding a domain is a pubspec dependency plus one line in [packages/bullseye/lib/bullseye_plugins.yaml](packages/bullseye/lib/bullseye_plugins.yaml).
+
+## Analysis guarantees and local policy
+
+The parser uses Dart analyzer syntax trees; it does not resolve symbols against
+the target project's SDK or dependencies. Name-only graph edges and pattern
+findings are explicitly heuristic. Queries rebuild the graph from current
+sources; the MCP process reuses unchanged parsed files. It never trusts a
+previous graph.json as authoritative.
+
+Run `bullseye findings .` or call `bullseye_findings` for versioned JSON
+containing rule ID, file, line, remediation, severity and confidence. Pattern
+matches also include a column reference. Configure workspace-specific
+exceptions in `bullseye.json`:
+
+```json
+{
+  "disabledRules": ["state.future_builder"],
+  "severity": {"state.double_owner": "error"}
+}
+```
+
+Default severity is warning. All existing rule IDs are unchanged. Policies
+override reporting, not code execution. State ownership guidance remains
+advisory.
+
+MCP runs locally with the current directory as its authorized root by default.
+Pass one or more `--root /absolute/workspace` arguments to explicitly scope
+access. Tool arguments cannot grant access to new roots. Paths are canonicalized,
+directory links are not traversed, and symlinked output paths are rejected.
+This is a local trust boundary, not an OS sandbox; use OS-level isolation for
+untrusted or concurrently modified workspaces.
+
+CI bootstraps the workspace, regenerates the registry, analyzes, tests and
+compiles both executables.

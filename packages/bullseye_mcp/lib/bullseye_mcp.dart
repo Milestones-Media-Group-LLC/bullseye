@@ -11,9 +11,51 @@ const instructions = 'Bullseye is the target. Call bullseye_map before you read 
     'Call bullseye_analyze and bullseye_test instead of pasting analyzer or test logs. '
     'One state owner per screen: StatefulWidget, Riverpod, GetX, BLoC, or Provider. Do not mix them.';
 
+/// Local stdio trust boundary: roots are configured by the launcher,
+/// not by tool arguments. Canonicalize before checking containment.
+class WorkspaceAccess {
+  WorkspaceAccess(Iterable<Directory> roots)
+      : roots = roots.map((root) => root.resolveSymbolicLinksSync()).toList(growable: false);
+
+  final List<String> roots;
+  final _caches = <String, ParseCache>{};
+
+  bool _contains(String root, String path) {
+    final prefix = root.endsWith(Platform.pathSeparator) ? root : '$root${Platform.pathSeparator}';
+    return path == root || path.startsWith(prefix);
+  }
+
+  Directory directory(String path) {
+    final canonical = Directory(path).resolveSymbolicLinksSync();
+    if (!roots.any((root) => _contains(root, canonical))) {
+      throw const FormatException('Workspace root is not authorized');
+    }
+    return Directory(canonical);
+  }
+
+  File file(String path) {
+    final canonical = File(path).resolveSymbolicLinksSync();
+    if (!roots.any((root) => _contains(root, canonical))) {
+      throw const FormatException('Log path is not authorized');
+    }
+    return File(canonical);
+  }
+
+  ProjectMap map(Directory root) {
+    // Bound retention across multiple subdirectories.
+    if (!_caches.containsKey(root.path) && _caches.length >= 8) {
+      _caches.remove(_caches.keys.first);
+    }
+    return mapDirectory(root, plugins: bullseyePlugins,
+        cache: _caches.putIfAbsent(root.path, ParseCache.new));
+  }
+}
+
+final _defaultAccess = WorkspaceAccess([Directory.current]);
+
 /// Speaks MCP over one JSON object per line. Returns the response line, or
 /// null when the request is a notification.
-String? handleMessage(String line) {
+String? handleMessage(String line, {WorkspaceAccess? access}) {
   final trimmed = line.trim();
   if (trimmed.isEmpty) return null;
   Object? decoded;
@@ -51,11 +93,19 @@ String? handleMessage(String line) {
       final arguments = map['arguments'];
       final args = arguments is Map ? Map<String, Object?>.from(arguments) : <String, Object?>{};
       if (name is! String) return _error(id, -32602, 'Tool name is required');
-      final text = _call(name, args);
+      _Text text;
+      try {
+        text = _call(name, args, access ?? _defaultAccess);
+      } on FormatException {
+        text = const _Text('Invalid arguments, policy or unauthorized path', isError: true);
+      } on FileSystemException {
+        text = const _Text('Workspace or log is unavailable or unsafe', isError: true);
+      }
       return _result(id, {
         'content': [
           {'type': 'text', 'text': text.text},
         ],
+        if (text.structured != null) 'structuredContent': text.structured,
         'isError': text.isError,
       });
     default:
@@ -63,9 +113,9 @@ String? handleMessage(String line) {
   }
 }
 
-void serve(Stream<String> input, IOSink output) {
+void serve(Stream<String> input, IOSink output, {WorkspaceAccess? access}) {
   input.listen((line) {
-    final response = handleMessage(line);
+    final response = handleMessage(line, access: access);
     if (response != null) {
       output.writeln(response);
     }
@@ -87,6 +137,12 @@ final _tools = [
       'name': _string('Type name, or part of one'),
     },
     ['root', 'name'],
+  ),
+  _tool(
+    'bullseye_findings',
+    'Return versioned JSON graph and findings, including evidence and confidence.',
+    {'root': _string('Authorized project root')},
+    ['root'],
   ),
   _tool(
     'bullseye_analyze',
@@ -131,20 +187,20 @@ Map<String, Object?> _string(String description) => {
     };
 
 class _Text {
-  const _Text(this.text, {this.isError = false});
+  const _Text(this.text, {this.isError = false, this.structured});
 
   final String text;
   final bool isError;
+  final Map<String, Object?>? structured;
 }
 
-_Text _call(String name, Map<String, Object?> args) {
+_Text _call(String name, Map<String, Object?> args, WorkspaceAccess access) {
   switch (name) {
     case 'bullseye_map':
       final root = args['root'];
       if (root is! String || root.isEmpty) return const _Text('root is required', isError: true);
-      final dir = Directory(root);
-      if (!dir.existsSync()) return _Text('No such directory: $root', isError: true);
-      final project = mapDirectory(dir, plugins: bullseyePlugins);
+      final dir = access.directory(root);
+      final project = access.map(dir);
       writeMap(dir, project);
       return _Text('${mapSummary(project)}\n\n${renderBrief(project)}');
     case 'bullseye_query':
@@ -153,30 +209,30 @@ _Text _call(String name, Map<String, Object?> args) {
       if (root is! String || typeName is! String || typeName.isEmpty) {
         return const _Text('root and name are required', isError: true);
       }
-      final dir = Directory(root);
-      if (!dir.existsSync()) return _Text('No such directory: $root', isError: true);
-      final graphFile = File('$root/.bullseye/graph.json');
-      final graph = graphFile.existsSync() ? loadGraph(graphFile) : mapDirectory(dir, plugins: bullseyePlugins).graph;
-      return _Text(queryGraph(graph, typeName));
+      final dir = access.directory(root);
+      return _Text(queryGraph(access.map(dir).graph, typeName));
+    case 'bullseye_findings':
+      final root = args['root'];
+      if (root is! String || root.isEmpty) return const _Text('root is required', isError: true);
+      final data = access.map(access.directory(root)).graph.toJson();
+      return _Text(jsonEncode(data), structured: data);
     case 'bullseye_analyze':
-      return _Text(summarizeAnalyze(_readLog(args)));
+      return _Text(summarizeAnalyze(_readLog(args, access)));
     case 'bullseye_test':
-      return _Text(summarizeTests(_readLog(args)));
+      return _Text(summarizeTests(_readLog(args, access)));
     default:
       return _Text('Unknown tool: $name', isError: true);
   }
 }
 
-String _readLog(Map<String, Object?> args) {
+String _readLog(Map<String, Object?> args, WorkspaceAccess access) {
   final log = args['log'];
-  if (log is String && log.isNotEmpty) return log;
   final path = args['path'];
-  if (path is String && path.isNotEmpty) {
-    final file = File(path);
-    if (!file.existsSync()) return '';
-    return file.readAsStringSync();
+  if (log is String && path == null) return log;
+  if (path is String && path.isNotEmpty && log == null) {
+    return access.file(path).readAsStringSync();
   }
-  return '';
+  throw const FormatException('Pass exactly one log or path');
 }
 
 String _result(Object? id, Map<String, Object?> result) {

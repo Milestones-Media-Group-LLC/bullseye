@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bullseye_core/bullseye_core.dart';
@@ -8,6 +9,7 @@ const usage = '''
 bullseye map [dir]       write .bullseye/graph.json, brief.md, scan.md
 bullseye brief [dir]     print the brief
 bullseye query <type> [dir]
+bullseye findings [dir]  output versioned JSON findings and graph
 bullseye analyze [file]  collapse dart analyze --format=machine
 bullseye test [file]     collapse dart test --reporter json
 
@@ -28,25 +30,22 @@ int runCli(List<String> args, {String? stdinText, void Function(String line)? wr
       out(mapSummary(project));
       return 0;
     case 'brief':
-      final file = File('${args.length > 1 ? args[1] : '.'}/$outDirName/brief.md');
-      if (!file.existsSync()) {
-        out('No brief. Run `bullseye map` first.');
-        return 1;
-      }
-      out(file.readAsStringSync().trimRight());
+      final dir = Directory(args.length > 1 ? args[1] : '.');
+      out(renderBrief(mapDirectory(dir, plugins: bullseyePlugins)).trimRight());
       return 0;
     case 'query':
       if (args.length < 2) {
         out('bullseye query <type> [dir]');
         return 64;
       }
-      final dir = args.length > 2 ? args[2] : '.';
-      final file = File('$dir/$outDirName/graph.json');
-      if (!file.existsSync()) {
-        out('No graph. Run `bullseye map` first.');
-        return 1;
-      }
-      out(queryGraph(loadGraph(file), args[1]));
+      final dir = Directory(args.length > 2 ? args[2] : '.');
+      final graph = mapDirectory(dir, plugins: bullseyePlugins).graph;
+      out(queryGraph(graph, args[1]));
+      return 0;
+    case 'findings':
+      final dir = Directory(args.length > 1 ? args[1] : '.');
+      final graph = mapDirectory(dir, plugins: bullseyePlugins).graph;
+      out(jsonEncode(graph.toJson()));
       return 0;
     case 'analyze':
       out(summarizeAnalyze(_input(args, stdinText)));

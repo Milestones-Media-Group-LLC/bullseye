@@ -10,11 +10,11 @@ class MelosPlugin extends BullseyePlugin {
   @override
   List<Hit> scanWorkspace(Directory root, List<ParsedFile> files) {
     final melos = File('${root.path}/melos.yaml');
-    if (!melos.existsSync()) return const [];
+    if (FileSystemEntity.typeSync(melos.path, followLinks: false) != FileSystemEntityType.file) return const [];
     final hits = <Hit>[];
     for (final member in _members(root, melos.readAsStringSync())) {
       final pubspecFile = File('${member.path}/pubspec.yaml');
-      if (!pubspecFile.existsSync()) continue;
+      if (FileSystemEntity.typeSync(pubspecFile.path, followLinks: false) != FileSystemEntityType.file) continue;
       final pubspec = pubspecFile.readAsStringSync();
       final usesFlutterSdk = pubspec.contains('sdk: flutter');
       if (usesFlutterSdk) continue;
@@ -39,10 +39,20 @@ Iterable<Directory> _members(Directory root, String melos) sync* {
   final globs = RegExp(r'^\s+-\s+(\S+)', multiLine: true).allMatches(melos).map((match) => match.group(1)!);
   for (final glob in globs) {
     final base = glob.split('*').first.replaceAll(RegExp(r'/$'), '');
-    final dir = Directory(base.isEmpty ? root.path : '${root.path}/$base');
-    if (!dir.existsSync()) continue;
+    if (base.startsWith('/') || base.contains('\\') ||
+        base.split('/').contains('..') || base.contains(':')) continue;
+    var dir = root;
+    var safe = true;
+    for (final part in base.split('/').where((part) => part.isNotEmpty && part != '.')) {
+      dir = Directory('${dir.path}/$part');
+      if (FileSystemEntity.typeSync(dir.path, followLinks: false) != FileSystemEntityType.directory) {
+        safe = false;
+        break;
+      }
+    }
+    if (!safe) continue;
     if (File('${dir.path}/pubspec.yaml').existsSync() && dir.path != root.path) yield dir;
-    for (final entity in dir.listSync(recursive: true).whereType<Directory>()) {
+    for (final entity in dir.listSync(recursive: true, followLinks: false).whereType<Directory>()) {
       if (entity.path.contains('.dart_tool')) continue;
       if (File('${entity.path}/pubspec.yaml').existsSync()) yield entity;
     }
