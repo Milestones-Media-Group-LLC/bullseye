@@ -2,10 +2,9 @@
 
 The Direct Hit visual identity is supplied as editable SVG artwork. All mark and wordmark geometry is outlined; the hero tagline and descriptor remain editable text.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="hero-dark.svg">
-  <img src="hero-light.svg" alt="Bullseye — See the codebase. Hit the target." width="100%">
-</picture>
+<p align="center">
+  <img src="hero-dark.svg" alt="Bullseye — See the codebase. Hit the target." width="100%">
+</p>
 
 | Asset | Usage |
 | --- | --- |
@@ -15,6 +14,8 @@ The Direct Hit visual identity is supplied as editable SVG artwork. All mark and
 | [wordmark-mono-light.svg](wordmark-mono-light.svg) / [wordmark-mono-dark.svg](wordmark-mono-dark.svg) | One-color horizontal lockup. |
 | [hero-light.svg](hero-light.svg) / [hero-dark.svg](hero-dark.svg) | README hero and 1280 × 640 social-preview source. |
 | [avatar.svg](avatar.svg) | 512 × 512 square avatar source, with circular-crop safe spacing. |
+
+The documentation embeds a single SVG with a standard HTML image tag, matching the SHAmen repository. The dark hero and the [opaque README wordmark](wordmark-readme.svg) are readable on either GitHub theme. Transparent light/dark and monochrome master files remain available for other uses.
 
 ## Raster export
 
