@@ -4,7 +4,9 @@ publish_to: none
 version: 0.1.0
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.9.0
+
+resolution: workspace
 
 dependencies:
   build: ^2.4.1
