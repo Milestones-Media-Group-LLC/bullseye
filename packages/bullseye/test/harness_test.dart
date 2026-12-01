@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -121,6 +122,41 @@ INFO|LINT|PREFER_CONST_CONSTRUCTORS|/app/lib/d.dart|1|1|4|Use const
     expect(summary, contains('PREFER_CONST_CONSTRUCTORS ×4'));
     expect(summary, contains('1 more'));
     expect(summary.split('\n').length, lessThan(12));
+  });
+
+  test('analyze and test summarize stdin text', () {
+    const machine = 'WARNING|STATIC_WARNING|STATE_FLAG_SOUP|board.dart|2|3|22|Bullseye state.flag_soup\n';
+    final analyze = <String>[];
+    expect(runCli(['analyze', '-'], stdinText: machine, write: analyze.add), 0);
+    expect(analyze.single, contains('STATE_FLAG_SOUP'));
+    final omitted = <String>[];
+    expect(runCli(['analyze'], stdinText: machine, write: omitted.add), 0);
+    expect(omitted.single, contains('STATE_FLAG_SOUP'));
+
+    const tests = '''
+{"type":"testStart","test":{"id":1,"name":"failed arm shows retry"}}
+{"type":"testDone","testID":1,"result":"failure","hidden":false}
+''';
+    final testOut = <String>[];
+    expect(runCli(['test', '-'], stdinText: tests, write: testOut.add), 0);
+    expect(testOut.single, contains('failed arm shows retry'));
+  });
+
+  test('the analyze entrypoint reads stdin', () async {
+    final process = await Process.start(Platform.resolvedExecutable, [
+      'run',
+      'bin/bullseye.dart',
+      'analyze',
+      '-',
+    ]);
+    process.stdin.write(
+      'WARNING|STATIC_WARNING|STATE_FLAG_SOUP|board.dart|2|3|22|Bullseye state.flag_soup\n',
+    );
+    await process.stdin.close();
+    final out = await process.stdout.transform(utf8.decoder).join();
+    expect(await process.exitCode, 0);
+    expect(out, contains('STATE_FLAG_SOUP'));
+    expect(out, isNot(contains('no issues')));
   });
 
   test('test log keeps failures only', () {
