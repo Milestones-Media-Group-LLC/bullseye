@@ -43,7 +43,12 @@ Repeat `--root` for each explicitly authorized workspace. Without arguments, the
 2. Query the relevant type and inspect its relationships.
 3. Read the necessary source and review findings in context.
 4. Make the change only with the appropriate user authority.
-5. Run the analyzer and tests; pass their logs to Bullseye if a concise summary helps.
+5. Run the analyzer and tests through the official Dart MCP server (`dart mcp-server`). Pass a log to Bullseye only when you need it collapsed and the Dart server did not already return a short result.
+
+Do not use this server to format, fix, resolve symbols, manage pub, or inspect a running app. That is the Dart server. Do not use the Dart server to decide the state owner. That is the brief from `bullseye_map`.
+
+If `bullseye_plugin` is enabled in the target app, `analyze_files` already includes Bullseye warnings. Do not map the repo a second time just to rediscover them. `melos.flutter_import_in_dart_package` is still a Bullseye workspace finding, because the analyzer sees one file at a time.
+
 
 ## Local trust boundary
 

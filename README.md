@@ -36,7 +36,7 @@ Bullseye complements the Dart analyzer and test runner. It does not replace them
 
 ## Get started
 
-Requires Dart 3.9 or newer and a compatible Melos 8 environment. Clone this repository, then run the following from its root:
+Requires Dart 3.13 or newer and a compatible Melos 8 environment. Clone this repository, then run the following from its root:
 
 ```sh
 dart pub get
@@ -74,11 +74,20 @@ These commands summarize output; use the original analyzer and test exit statuse
 
 ## Connect an AI agent
 
-Bullseye provides a local stdio Model Context Protocol (MCP) server. Configure a compatible client with the absolute path to the compiled executable and explicitly authorize the workspace:
+Register two servers. They are not substitutes.
+
+| Server | Command | Use it for |
+| --- | --- | --- |
+| Dart and Flutter MCP | `dart mcp-server` | The language: `analyze_files`, fixes, format, symbols, pub, pub.dev, tests, and a running app. |
+| Bullseye | `build/bullseye-mcp` | The screen: the brief, the graph, and which state owner the project already uses. |
 
 ```json
 {
   "mcpServers": {
+    "dart": {
+      "command": "dart",
+      "args": ["mcp-server"]
+    },
     "bullseye": {
       "command": "/absolute/path/to/bullseye/build/bullseye-mcp",
       "args": ["--root", "/absolute/path/to/app"]
@@ -87,19 +96,34 @@ Bullseye provides a local stdio Model Context Protocol (MCP) server. Configure a
 }
 ```
 
-The exact configuration location depends on your client. The server supports multiple `--root` arguments; if omitted, the launch directory is the authorized root.
+The exact configuration location depends on your client. The Bullseye server supports multiple `--root` arguments; if omitted, the launch directory is the authorized root.
 
 | MCP tool | Purpose |
 | --- | --- |
 | `bullseye_map` | Map a project and return its concise brief. |
 | `bullseye_query` | Inspect a type and related graph edges. |
 | `bullseye_findings` | Return the versioned graph and structured findings. |
-| `bullseye_analyze` | Summarize a supplied analyzer log. |
-| `bullseye_test` | Summarize a supplied JSON test log. |
+| `bullseye_analyze` | Collapse a machine log you already have. Skip this when `analyze_files` already returned a short result. |
+| `bullseye_test` | Collapse a JSON test log you already have. Skip this when the Dart server already returned the failures. |
 
-Start with the map, query relevant types, inspect the actual source where necessary, then use the analyzer and tests to verify changes.
+Start with the map, query relevant types, inspect the actual source where necessary, then use the Dart server to analyze, fix, and test. Do not ask the Dart server which state package owns a screen, and do not ask Bullseye to format, resolve a symbol, or drive a running app.
 
 See [MCP documentation](packages/bullseye_mcp/README.md) for the request parameters and trust boundary.
+
+### Analyzer plugin
+
+`bullseye_plugin` is an analysis server plugin (Dart 3.10 and later). File-level Bullseye rules then show up in `dart analyze`, the IDE, and `analyze_files`. Enable it in the application under review:
+
+```yaml
+plugins:
+  bullseye_plugin:
+    path: /absolute/path/to/bullseye/packages/bullseye_plugin
+```
+
+Restart the analysis server. A warning is reported as `bullseye/<rule>`, with dots in the rule id turned into underscores (`state.flag_soup` becomes `bullseye/state_flag_soup`). Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
+
+Workspace checks need every member pubspec. `melos.flutter_import_in_dart_package` stays on `bullseye_map`. It is not an analyzer diagnostic.
+
 
 ## State and architecture
 
@@ -135,6 +159,7 @@ Bullseye is a Dart pub workspace orchestrated by Melos 8. Its domain plugins con
 | [`bullseye_bloc`](packages/bullseye_bloc) | BLoC and Cubit analysis. |
 | [`bullseye_provider`](packages/bullseye_provider) | Provider and ChangeNotifier analysis. |
 | [`bullseye_melos`](packages/bullseye_melos) | Flutter/Dart workspace boundaries. |
+| [`bullseye_plugin`](packages/bullseye_plugin) | Analysis server plugin. The same file-level rules, inside `dart analyze`. |
 | [`bullseye_builder`](packages/bullseye_builder) | Plugin registry generation. |
 | [`bullseye`](packages/bullseye) | CLI and assembled domain registry. |
 | [`bullseye_mcp`](packages/bullseye_mcp) | MCP transport and workspace access. |

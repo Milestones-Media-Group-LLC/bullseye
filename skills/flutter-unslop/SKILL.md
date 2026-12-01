@@ -17,7 +17,7 @@ The features, copy facts, and order of sections stay. What changes is that every
 
 ## Run
 
-0. **Map first.** Use Bullseye, the MCP suite in [references/harness.md](references/harness.md). Call `bullseye_map` and read that brief. Call `bullseye_query` before opening a second file. Open only paths under Read, at the listed lines. Pass analyzer and test logs through `bullseye_analyze` and `bullseye_test`. Do not paste the raw logs.
+0. **Map first.** Two servers, one job each. The official Dart server is `dart mcp-server`. Bullseye is the other. Read [references/harness.md](references/harness.md) before calling either. Call `bullseye_map` and read that brief. Call `bullseye_query` before opening a second file. Open only paths under Read, at the listed lines. Do not paste raw analyzer or test logs.
 1. **Detect the owner.** Prefer the stack line in the brief. It was read from `pubspec.yaml`. Never add Riverpod to a GetX app or GetX to a Riverpod app. Never introduce either package if the screen can be a `StatefulWidget`. If both packages are already dependencies, match the nearest screen. If that is ambiguous, ask. Do not migrate packages as part of a visual pass.
 2. **Audit from the brief.** The slop list is the audit. Do not re-read [references/signs.md](references/signs.md) unless a hit needs a judgment the scanner cannot make (copy that names the wrong product, a layout that only shows up on screen, a template that is technically clean).
 3. **How much.**

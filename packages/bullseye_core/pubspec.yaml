@@ -9,7 +9,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  analyzer: '>=6.4.1 <8.0.0'
+  analyzer: '>=14.7.0 <15.0.0'
 
 dev_dependencies:
   test: ^1.25.8
