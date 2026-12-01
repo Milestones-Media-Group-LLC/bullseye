@@ -1,6 +1,7 @@
 import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
+import 'src/findings.dart';
 import 'src/rule.dart';
 
 /// Entry the analysis server loads. Enable it from the app, not from this repo:
@@ -18,6 +19,8 @@ class BullseyeAnalyzerPlugin extends Plugin {
 
   @override
   void register(PluginRegistry registry) {
-    registry.registerWarningRule(BullseyeRule());
+    for (final code in bullseyeCodes) {
+      registry.registerWarningRule(BullseyeRule(code));
+    }
   }
 }
