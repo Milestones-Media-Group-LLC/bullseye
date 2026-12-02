@@ -7,3 +7,4 @@ export 'src/project.dart' show ParseCache, ProjectMap, loadGraph, mapDirectory, 
 export 'src/rules.dart' show LineRule, imports, scanLines;
 export 'src/test_log.dart' show summarizeTests;
 export 'src/policy.dart' show RulePolicy;
+export 'src/analysis_contract.dart';
