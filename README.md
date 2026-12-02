@@ -46,7 +46,7 @@ Use the official Dart and Flutter MCP server alongside Bullseye for language too
 
 ## Get started
 
-Requires Dart 3.13 or newer and a compatible Melos 8 environment. Clone this repository, then run the following from its root:
+Requires Dart 3.14 or newer and a compatible Melos 8 environment. Clone this repository, then run the following from its root:
 
 ```sh
 dart pub get
@@ -122,7 +122,7 @@ See [MCP documentation](packages/bullseye_mcp/README.md) for the request paramet
 
 ### Analyzer plugin
 
-`bullseye_plugin` integrates file-level Bullseye rules into the Dart analysis server. Although the Dart plugin API was introduced earlier, this checkout requires Dart 3.13 or newer. Build the Bullseye workspace first to generate the shared domain registry, then add the following to the application's `analysis_options.yaml`:
+`bullseye_plugin` integrates file-level Bullseye rules into the Dart analysis server. Although the Dart plugin API was introduced earlier, this checkout requires Dart 3.14 or newer. Build the Bullseye workspace first to generate the shared domain registry, then add the following to the application's `analysis_options.yaml`:
 
 ```yaml
 plugins:
@@ -187,7 +187,7 @@ To add a domain, add its pubspec dependency and registration entry in [bullseye_
 
 *Hit the screen you meant.*
 
-The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction. The [route board](examples) is that screen twice: [before](examples/before) is what agents emit, [after](examples/after) is the sealed union on one Riverpod owner. Both enable the analyzer plugin. Dart CI maps them. Flutter is only required to run them.
+The [Flutter Unslop skill](skills/flutter-unslop) applies Bullseye to state, logic, layout, and visual quality. A small [theme demo](demo) illustrates the design direction. The [route board](examples) is that screen twice: [before](examples/before) is what agents emit, [after](examples/after) is the sealed union on one Riverpod owner. Both enable the analyzer plugin. Dart CI maps them. Flutter 3.50 or newer is required for the Flutter examples and demo. CI also verifies those projects on the stable Flutter channel.
 
 <p>
   <img alt="Before. Purple seed, a greeting, a glass card." src="examples/screenshots/before.png" width="280">

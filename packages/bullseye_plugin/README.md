@@ -10,7 +10,7 @@ Bring Bullseye's file-level state, logic, architecture and UX findings into Dart
 
 ## Setup
 
-This checkout requires Dart 3.13 or newer. The plugin is a local workspace package (`publish_to: none`), not a published pub.dev dependency.
+This checkout requires Dart 3.14 or newer. The plugin is a local workspace package (`publish_to: none`), not a published pub.dev dependency.
 
 1. Build Bullseye from the [repository root](../../README.md#get-started) to generate the shared domain registry.
 2. Add the plugin to the target application's `analysis_options.yaml` (merge into an existing `plugins` map if needed).
