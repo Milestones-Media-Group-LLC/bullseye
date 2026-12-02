@@ -8,3 +8,4 @@ export 'src/rules.dart' show LineRule, imports, scanLines;
 export 'src/test_log.dart' show summarizeTests;
 export 'src/policy.dart' show RulePolicy;
 export 'src/analysis_contract.dart';
+export 'src/rule_registry.dart';

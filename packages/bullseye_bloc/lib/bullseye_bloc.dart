@@ -3,6 +3,15 @@ import 'package:bullseye_core/bullseye_core.dart';
 const bullseyePlugin = BlocPlugin();
 
 class BlocPlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _state_legacy_bloc,
+    _state_bloc_multi,
+    _state_bloc_yield,
+    _state_bloc_stale_emit,
+    _state_bloc_equatable_flags,
+  ];
+
   const BlocPlugin()
       : super(
           id: 'bloc',
@@ -32,26 +41,26 @@ class BlocPlugin extends BullseyePlugin {
   List<Hit> scan(ParsedFile file) {
     final hits = scanLines(file, [
       LineRule(
-        group: 'state',
-        rule: 'state.legacy_bloc',
+        group: _state_legacy_bloc.category,
+        rule: _state_legacy_bloc.id,
         pattern: r'\bmapEventToState\b',
-        fix: 'Register on<Event> and emit the next subtype. mapEventToState is the old bloc API.',
+        fix: _state_legacy_bloc.remediation,
       ),
       LineRule(
-        group: 'state',
-        rule: 'state.bloc.multi',
+        group: _state_bloc_multi.category,
+        rule: _state_bloc_multi.id,
         pattern: r'\bMultiBlocProvider\s*\(',
-        fix: 'One bloc per screen, provided above that screen. A root MultiBlocProvider that holds every screen is a god object.',
+        fix: _state_bloc_multi.remediation,
       ),
     ]);
     final isBloc = file.source.contains('extends Bloc') || file.source.contains('extends Cubit');
     if (isBloc && RegExp(r'\byield\b').hasMatch(file.source)) {
       hits.add(Hit(
-        group: 'state',
-        rule: 'state.bloc.yield',
+        group: _state_bloc_yield.category,
+        rule: _state_bloc_yield.id,
         file: file.path,
         line: 1,
-        fix: 'emit the next subtype from on<Event>. yield is the old mapEventToState body.',
+        fix: _state_bloc_yield.remediation,
       ));
     }
     if (isBloc &&
@@ -60,22 +69,72 @@ class BlocPlugin extends BullseyePlugin {
         !file.source.contains('isDone') &&
         !file.source.contains('isClosed')) {
       hits.add(Hit(
-        group: 'state',
-        rule: 'state.bloc_stale_emit',
+        group: _state_bloc_stale_emit.category,
+        rule: _state_bloc_stale_emit.id,
         file: file.path,
         line: 1,
-        fix: 'After await, return when emit.isDone (Bloc) or isClosed (Cubit) before emitting.',
+        fix: _state_bloc_stale_emit.remediation,
       ));
     }
     if (file.source.contains('extends Equatable') && RegExp(r'\bbool\s+isLoading\b').hasMatch(file.source)) {
       hits.add(Hit(
-        group: 'state',
-        rule: 'state.bloc.equatable_flags',
+        group: _state_bloc_equatable_flags.category,
+        rule: _state_bloc_equatable_flags.id,
         file: file.path,
         line: 1,
-        fix: 'The sealed union is the state. Equatable props on a flag object recreate the boolean soup.',
+        fix: _state_bloc_equatable_flags.remediation,
       ));
     }
     return hits;
   }
 }
+
+final _state_legacy_bloc = RuleDefinition(
+  id: 'state.legacy_bloc',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Register on<Event> and emit the next subtype. mapEventToState is the old bloc API.',
+);
+
+final _state_bloc_multi = RuleDefinition(
+  id: 'state.bloc.multi',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'One bloc per screen, provided above that screen. A root MultiBlocProvider that holds every screen is a god object.',
+);
+
+final _state_bloc_yield = RuleDefinition(
+  id: 'state.bloc.yield',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'emit the next subtype from on<Event>. yield is the old mapEventToState body.',
+);
+
+final _state_bloc_stale_emit = RuleDefinition(
+  id: 'state.bloc_stale_emit',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'After await, return when emit.isDone (Bloc) or isClosed (Cubit) before emitting.',
+);
+
+final _state_bloc_equatable_flags = RuleDefinition(
+  id: 'state.bloc.equatable_flags',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'The sealed union is the state. Equatable props on a flag object recreate the boolean soup.',
+);

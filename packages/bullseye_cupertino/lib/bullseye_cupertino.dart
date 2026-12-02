@@ -3,6 +3,13 @@ import 'package:bullseye_core/bullseye_core.dart';
 const bullseyePlugin = CupertinoPlugin();
 
 class CupertinoPlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _ux_cupertino_spinner,
+    _ux_cupertino_system_color,
+    _ux_cupertino_mixed_buttons,
+  ];
+
   const CupertinoPlugin() : super(id: 'cupertino', advice: '');
 
   @override
@@ -10,29 +17,59 @@ class CupertinoPlugin extends BullseyePlugin {
     if (!imports(file, 'package:flutter/cupertino.dart')) return const [];
     final hits = scanLines(file, [
       LineRule(
-        group: 'ux',
-        rule: 'ux.cupertino.spinner',
+        group: _ux_cupertino_spinner.category,
+        rule: _ux_cupertino_spinner.id,
         pattern: r'CupertinoActivityIndicator\s*\(',
-        fix: 'If this replaces the scaffold, keep the bar and mark the region. A refresh must not clear the page.',
+        fix: _ux_cupertino_spinner.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.cupertino.system_color',
+        group: _ux_cupertino_system_color.category,
+        rule: _ux_cupertino_system_color.id,
         pattern: r'CupertinoColors\.system',
-        fix: 'A system color is not the product accent. Take the accent from the direction.',
+        fix: _ux_cupertino_system_color.remediation,
       ),
     ]);
     final mixesButtons = file.source.contains('CupertinoButton') &&
         (file.source.contains('ElevatedButton') || file.source.contains('FilledButton') || file.source.contains('TextButton'));
     if (mixesButtons) {
       hits.add(Hit(
-        group: 'ux',
-        rule: 'ux.cupertino.mixed_buttons',
+        group: _ux_cupertino_mixed_buttons.category,
+        rule: _ux_cupertino_mixed_buttons.id,
         file: file.path,
         line: 1,
-        fix: 'One button family on a screen. Cupertino and Material buttons together means the kit was not chosen.',
+        fix: _ux_cupertino_mixed_buttons.remediation,
       ));
     }
     return hits;
   }
 }
+
+final _ux_cupertino_spinner = RuleDefinition(
+  id: 'ux.cupertino.spinner',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'If this replaces the scaffold, keep the bar and mark the region. A refresh must not clear the page.',
+);
+
+final _ux_cupertino_system_color = RuleDefinition(
+  id: 'ux.cupertino.system_color',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'A system color is not the product accent. Take the accent from the direction.',
+);
+
+final _ux_cupertino_mixed_buttons = RuleDefinition(
+  id: 'ux.cupertino.mixed_buttons',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'One button family on a screen. Cupertino and Material buttons together means the kit was not chosen.',
+);
