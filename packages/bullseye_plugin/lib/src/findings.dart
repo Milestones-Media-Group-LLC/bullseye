@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:analyzer/error/error.dart' show DiagnosticSeverity, LintCode;
 import 'package:bullseye/bullseye.dart';
 
@@ -69,75 +71,80 @@ int _length(String text) {
 
 /// Analyzer diagnostic names are snake_case. Bullseye rule ids keep their dots
 /// in the message so an agent can match the skill.
-LintCode codeFor(String rule) => _codes[rule] ?? _fallback;
+///
+/// Unknown ids return null. They are not reported as the old `bullseye` code.
+LintCode? codeFor(String rule) => _codes[rule];
 
-const _fallback = LintCode(
-  'bullseye',
-  'Bullseye {0}',
+final _codes = <String, LintCode>{
+  for (final rule in bullseyeRuleRegistry.forScope(RuleScope.file))
+    rule.id: _code(rule),
+};
+
+LintCode _code(RuleDefinition rule) => LintCode(
+  rule.diagnosticName,
+  'Bullseye ${rule.id}. {0}',
   severity: DiagnosticSeverity.WARNING,
 );
 
-final _codes = <String, LintCode>{
-  for (final rule in _ruleIds) rule: _code(rule),
-};
+/// File-scoped codes only. `bullseye.json` severity is not copied onto these
+/// codes: the analyzer uses the static severity, and `analysis_options.yaml`
+/// is what can raise or hide a code after this plugin reports it.
+List<LintCode> get bullseyeCodes => [
+  for (final rule in bullseyeRuleRegistry.forScope(RuleScope.file))
+    codeFor(rule.id)!,
+];
 
-LintCode _code(String rule) {
-  final name = rule.replaceAll('.', '_');
-  return LintCode(
-    name,
-    'Bullseye $rule. {0}',
-    severity: DiagnosticSeverity.WARNING,
-  );
+/// One explicit failure when `bullseye.json` cannot be applied. Not a domain
+/// rule, and not a stand-in for an unknown rule id.
+const policyFailureCode = LintCode(
+  'bullseye_policy',
+  'Bullseye policy was not applied. {0}',
+  severity: DiagnosticSeverity.WARNING,
+);
+
+class NativeFileReport {
+  const NativeFileReport(this.findings, {this.policyError});
+
+  final List<BullseyeDiagnostic> findings;
+  final String? policyError;
 }
 
-const _ruleIds = [
-  'state.flag_soup',
-  'logic.empty_catch',
-  'logic.print',
-  'logic.fake_delay',
-  'state.legacy_bloc',
-  'state.bloc.multi',
-  'state.bloc.yield',
-  'state.bloc_stale_emit',
-  'state.bloc.equatable_flags',
-  'state.app_god',
-  'state.provider.listen',
-  'state.provider.mutate',
-  'ux.cupertino.spinner',
-  'ux.cupertino.system_color',
-  'ux.cupertino.mixed_buttons',
-  'state.async_value_and_union',
-  'state.riverpod.state_provider',
-  'state.riverpod.watch_in_callback',
-  'state.riverpod.family_without_autodispose',
-  'state.riverpod.hooks_state',
-  'state.riverpod.read_in_build',
-  'state.riverpod.god_notifier',
-  'state.future_builder',
-  'state.controller_in_build',
-  'ux.screenutil',
-  'ux.shrink_wrap',
-  'ux.greeting',
-  'ux.exception_string',
-  'ux.media_query_size',
-  'ux.emoji_icon',
-  'logic.await_setstate_without_mounted',
-  'state.double_owner',
-  'ux.purple_seed',
-  'ux.fullscreen_spinner',
-  'ux.heavy_type',
-  'ux.template_font',
-  'ux.glass',
-  'ux.material.card_elevation',
-  'state.obs_field',
-  'state.get_put_in_build',
-  'state.getx.snackbar',
-  'state.getx.context',
-  'state.getx.permanent',
-  'state.getx.obx_wide',
-];
-
-List<LintCode> get bullseyeCodes => [
-  for (final rule in _ruleIds) codeFor(rule),
-  _fallback,
-];
+/// Applies the shared file-scope policy. The snapshot is read on every call,
+/// so a rewritten `bullseye.json` is visible on the next analysis. An invalid
+/// policy keeps the catalog findings and returns [NativeFileReport.policyError].
+NativeFileReport nativeReport(
+  String path,
+  String source, {
+  Directory? root,
+  String? relativePath,
+}) {
+  final known = [
+    for (final finding in findingsFor(path, source))
+      if (codeFor(finding.rule) != null) finding,
+  ];
+  if (root == null || relativePath == null) return NativeFileReport(known);
+  try {
+    final policy = PolicySnapshot.read(
+      root,
+      paths: [relativePath],
+    ).forPath(relativePath);
+    final kept = <BullseyeDiagnostic>[];
+    for (final finding in known) {
+      final definition = bullseyeRuleRegistry.require(finding.rule);
+      final disposition = policy.disposition(
+        finding.rule,
+        definition.defaultSeverity,
+        ruleScope: definition.scope,
+        contextScope: RuleScope.file,
+      );
+      if (disposition is ReportEligible) kept.add(finding);
+    }
+    return NativeFileReport(kept);
+  } on FormatException catch (error) {
+    return NativeFileReport(known, policyError: error.message);
+  } on FileSystemException catch (error) {
+    return NativeFileReport(known, policyError: error.message);
+  } on ArgumentError catch (error) {
+    return NativeFileReport(known, policyError: '$error');
+  }
+}

@@ -22,5 +22,6 @@ class BullseyeAnalyzerPlugin extends Plugin {
     for (final code in bullseyeCodes) {
       registry.registerWarningRule(BullseyeRule(code));
     }
+    registry.registerWarningRule(BullseyePolicyRule());
   }
 }
