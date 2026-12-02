@@ -6,6 +6,7 @@ import 'model.dart';
 import 'parse.dart';
 import 'plugin.dart';
 import 'policy.dart';
+import 'rule_registry.dart';
 
 const outDirName = '.bullseye';
 
@@ -36,11 +37,17 @@ final _commonTypes = {
 };
 
 class ProjectMap {
-  ProjectMap({required this.graph, required this.parsed, required this.ownerAdvice});
+  ProjectMap({required this.graph, required this.parsed, required this.ownerAdvice,
+    Iterable<PolicyDecision<Hit>> policyDecisions = const [],
+    Iterable<String> unknownPolicyRuleIds = const [],
+  }) : policyDecisions = List.unmodifiable(policyDecisions),
+       unknownPolicyRuleIds = List.unmodifiable(unknownPolicyRuleIds);
 
   final Graph graph;
   final List<ParsedFile> parsed;
   final String ownerAdvice;
+  final List<PolicyDecision<Hit>> policyDecisions;
+  final List<String> unknownPolicyRuleIds;
 }
 
 /// Reuse syntax trees only when the exact source is unchanged. The graph,
@@ -84,11 +91,21 @@ ProjectMap mapDirectory(Directory root, {
   }
 
   cache?.retain(parsed.map((file) => file.path).toSet());
-  final hits = RulePolicy.read(root).apply([
+  final rawHits = <Hit>[
     for (final file in parsed)
       for (final plugin in active) ...plugin.scan(file),
     for (final plugin in active) ...plugin.scanWorkspace(root, parsed),
+  ];
+  final registry = RuleRegistry.fromPlugins(active);
+  final policy = PolicySnapshot.read(root, paths: [
+    for (final file in parsed) file.path,
+    for (final hit in rawHits) hit.file,
   ]);
+  final decisions = [
+    for (final hit in rawHits)
+      policy.forPath(hit.file).evaluateHit(hit, registry: registry),
+  ];
+  final hits = projectHits(decisions);
   final byName = <String, List<TypeDecl>>{};
   for (final file in parsed) {
     for (final type in file.types) {
@@ -174,6 +191,8 @@ ProjectMap mapDirectory(Directory root, {
     ),
     parsed: parsed,
     ownerAdvice: _ownerAdvice(stack, active),
+    policyDecisions: decisions,
+    unknownPolicyRuleIds: policy.unknownRuleIds(registry),
   );
 }
 

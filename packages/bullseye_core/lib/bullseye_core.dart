@@ -6,6 +6,6 @@ export 'src/plugin.dart' show BullseyePlugin;
 export 'src/project.dart' show ParseCache, ProjectMap, loadGraph, mapDirectory, mapSummary, outDirName, queryGraph, renderBrief, writeMap;
 export 'src/rules.dart' show LineRule, imports, scanLines;
 export 'src/test_log.dart' show summarizeTests;
-export 'src/policy.dart' show RulePolicy;
+export 'src/policy.dart';
 export 'src/analysis_contract.dart';
 export 'src/rule_registry.dart';
