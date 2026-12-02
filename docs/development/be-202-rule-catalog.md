@@ -1,6 +1,6 @@
 # BE-202: domain-owned rule catalog
 
-Refs #19. Stacked on BE-201 (#46); merge only after the predecessor is accepted and this branch is retargeted to main and revalidated.
+Refs #19. BE-201 (#46) has merged. PR #47 is retargeted to main; its integration head must be revalidated before merge.
 
 The core registry is immutable, sorted by stable dotted ID, rejects duplicate domain IDs,
 duplicate rule IDs and diagnostic-name collisions, and offers explicit nullable lookup or
