@@ -6,6 +6,8 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart' show DiagnosticCode, LintCode;
+import 'package:analyzer/src/workspace/pub.dart';
+import 'package:analyzer/workspace/workspace.dart';
 
 import 'findings.dart';
 
@@ -87,13 +89,15 @@ class _PolicyVisitor extends SimpleAstVisitor<void> {
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    final error = _reportFor(context)?.policyError;
-    if (error == null) return;
+    final error = _reportFor(context);
+    if (error == null || error.state != NativePolicyState.invalid) return;
+    final message = error.policyError;
+    if (message == null) return;
     rule.reportAtOffset(
       0,
       1,
       diagnosticCode: policyFailureCode,
-      arguments: [error],
+      arguments: [message],
     );
   }
 }
@@ -102,7 +106,7 @@ NativeFileReport? _reportFor(RuleContext context) {
   final unit = context.currentUnit;
   if (unit == null) return null;
   final filePath = unit.file.path;
-  final root = context.package?.root.path;
+  final root = trustedPolicyRoot(context.package);
   return nativeReport(
     filePath,
     unit.content,
@@ -110,6 +114,35 @@ NativeFileReport? _reportFor(RuleContext context) {
     relativePath: root == null ? null : relativeToRoot(root, filePath),
   );
 }
+
+/// The analyzer's pub workspace root when it contains the package.
+/// Otherwise the package root. This does not search parent directories.
+String? trustedPolicyRoot(WorkspacePackage? package) {
+  if (package == null) return null;
+  if (package is PubPackage) {
+    return selectPolicyRoot(
+      packageRoot: package.root.path,
+      analyzerWorkspaceRoot: package.workspace.root,
+    );
+  }
+  return package.root.path;
+}
+
+/// Uses [analyzerWorkspaceRoot] only when it is the package root or contains it.
+String selectPolicyRoot({
+  required String packageRoot,
+  String? analyzerWorkspaceRoot,
+}) {
+  if (analyzerWorkspaceRoot == null) return packageRoot;
+  if (relativeToRoot(analyzerWorkspaceRoot, packageRoot) == null &&
+      !_samePath(analyzerWorkspaceRoot, packageRoot)) {
+    return packageRoot;
+  }
+  return analyzerWorkspaceRoot;
+}
+
+bool _samePath(String left, String right) =>
+    Directory(left).absolute.path == Directory(right).absolute.path;
 
 /// Root-relative path using `/`, or null when [filePath] is outside [rootPath].
 String? relativeToRoot(String rootPath, String filePath) {
