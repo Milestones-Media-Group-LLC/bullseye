@@ -82,6 +82,7 @@ void main() {
         root: root,
         relativePath: 'lib/board.dart',
       );
+      expect(hidden.state, NativePolicyState.applied);
       expect(hidden.policyError, isNull);
       expect(hidden.findings.map((hit) => hit.rule), isNot(contains('state.flag_soup')));
       expect(hidden.findings.map((hit) => hit.rule), contains('logic.print'));
@@ -101,18 +102,117 @@ void main() {
     }
   });
 
-  test('invalid policy is reported and the catalog findings stay', () {
+  test('invalid policy names the reason and the next read recovers', () {
     final root = Directory.systemTemp.createTempSync('bullseye-native-bad-');
     try {
+      Directory('${root.path}/lib').createSync();
+      const source = 'class Model { bool isLoading = true; }\n';
       File('${root.path}/bullseye.json').writeAsStringSync('{"extra":true}');
-      final report = nativeReport(
+      final broken = nativeReport(
         '${root.path}/lib/board.dart',
-        'class Model { bool isLoading = true; }\n',
+        source,
         root: root,
         relativePath: 'lib/board.dart',
       );
-      expect(report.policyError, isNotNull);
-      expect(report.findings.map((hit) => hit.rule), contains('state.flag_soup'));
+      expect(broken.state, NativePolicyState.invalid);
+      expect(broken.policyError, 'Invalid Bullseye policy');
+      expect(broken.findings.map((hit) => hit.rule), contains('state.flag_soup'));
+
+      File('${root.path}/bullseye.json').writeAsStringSync(
+        '{"disabledRules":["state.flag_soup"]}',
+      );
+      final recovered = nativeReport(
+        '${root.path}/lib/board.dart',
+        source,
+        root: root,
+        relativePath: 'lib/board.dart',
+      );
+      expect(recovered.state, NativePolicyState.applied);
+      expect(recovered.policyError, isNull);
+      expect(
+        recovered.findings.map((hit) => hit.rule),
+        isNot(contains('state.flag_soup')),
+      );
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('missing and outside roots are unavailable and do not read a parent', () {
+    const source = 'class Model { bool isLoading = true; }\n';
+    final missing = nativeReport('/tmp/board.dart', source);
+    expect(missing.state, NativePolicyState.unavailable);
+    expect(missing.findings.map((hit) => hit.rule), contains('state.flag_soup'));
+
+    final root = Directory.systemTemp.createTempSync('bullseye-native-out-');
+    try {
+      File('${root.path}/bullseye.json').writeAsStringSync(
+        '{"disabledRules":["state.flag_soup"]}',
+      );
+      final outside = nativeReport(
+        '/tmp/board.dart',
+        source,
+        root: root,
+        relativePath: null,
+      );
+      expect(outside.state, NativePolicyState.unavailable);
+      expect(outside.findings.map((hit) => hit.rule), contains('state.flag_soup'));
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('workspace policy matches the CLI and a package root does not invent it', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-native-ws-');
+    try {
+      final package = Directory('${root.path}/packages/a/lib')
+        ..createSync(recursive: true);
+      const source = 'class Model { bool isLoading = true; }\n';
+      File('${package.path}/board.dart').writeAsStringSync(source);
+      File('${root.path}/bullseye.json').writeAsStringSync(
+        '{"disabledRules":["state.flag_soup"],"severity":{"logic.print":"error"}}',
+      );
+      final cli = mapDirectory(root).graph.hits.where(
+        (hit) => hit.rule == 'state.flag_soup',
+      );
+      expect(cli, isEmpty);
+
+      final fromWorkspace = nativeReport(
+        '${package.path}/board.dart',
+        source,
+        root: root,
+        relativePath: 'packages/a/lib/board.dart',
+      );
+      expect(fromWorkspace.state, NativePolicyState.applied);
+      expect(
+        fromWorkspace.findings.map((hit) => hit.rule),
+        isNot(contains('state.flag_soup')),
+      );
+
+      final fromPackage = nativeReport(
+        '${package.path}/board.dart',
+        source,
+        root: Directory('${root.path}/packages/a'),
+        relativePath: 'lib/board.dart',
+      );
+      expect(
+        fromPackage.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
+      );
+      expect(
+        selectPolicyRoot(
+          packageRoot: '${root.path}/packages/a',
+          analyzerWorkspaceRoot: root.path,
+        ),
+        root.path,
+      );
+      expect(
+        selectPolicyRoot(
+          packageRoot: '${root.path}/packages/a',
+          analyzerWorkspaceRoot: '/other',
+        ),
+        '${root.path}/packages/a',
+      );
     } finally {
       root.deleteSync(recursive: true);
     }

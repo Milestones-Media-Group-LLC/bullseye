@@ -102,16 +102,32 @@ const policyFailureCode = LintCode(
   severity: DiagnosticSeverity.WARNING,
 );
 
+enum NativePolicyState { applied, unavailable, invalid }
+
 class NativeFileReport {
-  const NativeFileReport(this.findings, {this.policyError});
+  const NativeFileReport(
+    this.findings, {
+    required this.state,
+    this.policyError,
+  });
 
   final List<BullseyeDiagnostic> findings;
+  final NativePolicyState state;
   final String? policyError;
 }
 
-/// Applies the shared file-scope policy. The snapshot is read on every call,
-/// so a rewritten `bullseye.json` is visible on the next analysis. An invalid
-/// policy keeps the catalog findings and returns [NativeFileReport.policyError].
+String? _cachedReportKey;
+NativeFileReport? _cachedReport;
+
+/// Applies the shared file-scope policy.
+///
+/// [applied] with no `bullseye.json` is an empty policy, not a failure.
+/// [unavailable] means there is no trusted root, or the file is outside it.
+/// Nothing outside [root] is opened. [invalid] keeps the catalog findings.
+///
+/// The parsed report is reused when the source and the policy bytes match.
+/// Building that stamp still reads each `bullseye.json` on the path. The rule
+/// API has no shared per-unit context, so BE-302 tracks reading them once.
 NativeFileReport nativeReport(
   String path,
   String source, {
@@ -122,7 +138,26 @@ NativeFileReport nativeReport(
     for (final finding in findingsFor(path, source))
       if (codeFor(finding.rule) != null) finding,
   ];
-  if (root == null || relativePath == null) return NativeFileReport(known);
+  if (root == null || relativePath == null) {
+    return NativeFileReport(
+      known,
+      state: NativePolicyState.unavailable,
+      policyError: 'No trusted policy root for this file',
+    );
+  }
+  final stamp = _policyStamp(root, relativePath);
+  final key = '$path\x00$source\x00${root.path}\x00$relativePath\x00$stamp';
+  if (_cachedReportKey == key && _cachedReport != null) return _cachedReport!;
+  final report = _applyPolicy(known, root, relativePath);
+  _cachedReportKey = key;
+  return _cachedReport = report;
+}
+
+NativeFileReport _applyPolicy(
+  List<BullseyeDiagnostic> known,
+  Directory root,
+  String relativePath,
+) {
   try {
     final policy = PolicySnapshot.read(
       root,
@@ -139,12 +174,50 @@ NativeFileReport nativeReport(
       );
       if (disposition is ReportEligible) kept.add(finding);
     }
-    return NativeFileReport(kept);
+    return NativeFileReport(kept, state: NativePolicyState.applied);
   } on FormatException catch (error) {
-    return NativeFileReport(known, policyError: error.message);
+    return NativeFileReport(
+      known,
+      state: NativePolicyState.invalid,
+      policyError: error.message,
+    );
   } on FileSystemException catch (error) {
-    return NativeFileReport(known, policyError: error.message);
+    return NativeFileReport(
+      known,
+      state: NativePolicyState.invalid,
+      policyError: error.message,
+    );
   } on ArgumentError catch (error) {
-    return NativeFileReport(known, policyError: '$error');
+    return NativeFileReport(
+      known,
+      state: NativePolicyState.invalid,
+      policyError: '$error',
+    );
   }
+}
+
+/// Bytes of `bullseye.json` at [root] and along [relativePath]'s directories.
+/// Ancestors of [root] are not read.
+String _policyStamp(Directory root, String relativePath) {
+  final buffer = StringBuffer();
+  void add(String directory) {
+    final file = File('$directory${Platform.pathSeparator}bullseye.json');
+    buffer
+      ..write(file.existsSync() ? file.readAsStringSync() : '')
+      ..write('\x00');
+  }
+
+  add(root.path);
+  final parts = relativePath.split('/');
+  if (parts.isEmpty) return buffer.toString();
+  final directories = parts.last.contains('.') || !relativePath.endsWith('/')
+      ? parts.sublist(0, parts.length - 1)
+      : parts;
+  var directory = root.path;
+  for (final part in directories) {
+    if (part.isEmpty || part == '.' || part == '..') break;
+    directory = '$directory${Platform.pathSeparator}$part';
+    add(directory);
+  }
+  return buffer.toString();
 }
