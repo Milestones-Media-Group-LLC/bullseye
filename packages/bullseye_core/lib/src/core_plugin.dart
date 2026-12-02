@@ -1,9 +1,18 @@
+import 'analysis_contract.dart';
 import 'model.dart';
 import 'plugin.dart';
 import 'rules.dart';
 
 /// Language rules. They apply to every Dart file, Flutter or not.
 class CorePlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _state_flag_soup,
+    _logic_empty_catch,
+    _logic_print,
+    _logic_fake_delay,
+  ];
+
   const CorePlugin() : super(id: 'core', advice: '');
 
   @override
@@ -13,31 +22,71 @@ class CorePlugin extends BullseyePlugin {
   List<Hit> scan(ParsedFile file) {
     return scanLines(file, [
       LineRule(
-        group: 'state',
-        rule: 'state.flag_soup',
+        group: _state_flag_soup.category,
+        rule: _state_flag_soup.id,
         pattern: r'\bbool\s+(isLoading|hasError|isError|isBusy)\b',
-        fix: 'Replace the flag with a sealed subtype. Loading and failure carry only their own data.',
+        fix: _state_flag_soup.remediation,
       ),
       LineRule(
-        group: 'logic',
-        rule: 'logic.empty_catch',
+        group: _logic_empty_catch.category,
+        rule: _logic_empty_catch.id,
         pattern: r'catch\s*\(\s*_',
-        fix: 'The failed arm of the union, or rethrow. An empty catch hides the failure.',
+        fix: _logic_empty_catch.remediation,
       ),
       LineRule(
-        group: 'logic',
-        rule: 'logic.print',
+        group: _logic_print.category,
+        rule: _logic_print.id,
         pattern: r'\b(print|debugPrint)\s*\(',
-        fix: 'Remove it. Logs are not a UI.',
+        fix: _logic_print.remediation,
       ),
       LineRule(
-        group: 'logic',
-        rule: 'logic.fake_delay',
+        group: _logic_fake_delay.category,
+        rule: _logic_fake_delay.id,
         pattern: r'\bFuture\.delayed\s*\(',
-        fix: 'Wait on the real load. A delay exists so a spinner can be seen.',
+        fix: _logic_fake_delay.remediation,
       ),
     ]);
   }
 }
 
 const BullseyePlugin languagePlugin = CorePlugin();
+
+final _state_flag_soup = RuleDefinition(
+  id: 'state.flag_soup',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Replace the flag with a sealed subtype. Loading and failure carry only their own data.',
+);
+
+final _logic_empty_catch = RuleDefinition(
+  id: 'logic.empty_catch',
+  category: 'logic',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'The failed arm of the union, or rethrow. An empty catch hides the failure.',
+);
+
+final _logic_print = RuleDefinition(
+  id: 'logic.print',
+  category: 'logic',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Remove it. Logs are not a UI.',
+);
+
+final _logic_fake_delay = RuleDefinition(
+  id: 'logic.fake_delay',
+  category: 'logic',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Wait on the real load. A delay exists so a spinner can be seen.',
+);

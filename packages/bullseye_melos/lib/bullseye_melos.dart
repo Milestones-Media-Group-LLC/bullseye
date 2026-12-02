@@ -5,6 +5,11 @@ import 'package:bullseye_core/bullseye_core.dart';
 const bullseyePlugin = MelosPlugin();
 
 class MelosPlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _melos_flutter_import_in_dart_package,
+  ];
+
   const MelosPlugin() : super(id: 'melos', advice: '');
 
   @override
@@ -24,11 +29,11 @@ class MelosPlugin extends BullseyePlugin {
       });
       if (!imported) continue;
       hits.add(Hit(
-        group: 'logic',
-        rule: 'melos.flutter_import_in_dart_package',
+        group: _melos_flutter_import_in_dart_package.category,
+        rule: _melos_flutter_import_in_dart_package.id,
         file: _relative(root, member),
         line: 1,
-        fix: 'This Melos package does not depend on the Flutter SDK, but it imports package:flutter. Move the widget into a Flutter package.',
+        fix: _melos_flutter_import_in_dart_package.remediation,
       ));
     }
     return hits;
@@ -65,3 +70,13 @@ String _relative(Directory root, Directory dir) {
   final relative = path.startsWith(rootPath) ? path.substring(rootPath.length) : path;
   return relative.endsWith('/') ? relative : '$relative/';
 }
+
+final _melos_flutter_import_in_dart_package = RuleDefinition(
+  id: 'melos.flutter_import_in_dart_package',
+  category: 'logic',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.workspace,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'This Melos package does not depend on the Flutter SDK, but it imports package:flutter. Move the widget into a Flutter package.',
+);

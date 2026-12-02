@@ -3,6 +3,20 @@ import 'package:bullseye_core/bullseye_core.dart';
 const bullseyePlugin = FlutterPlugin();
 
 class FlutterPlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _state_future_builder,
+    _state_controller_in_build,
+    _ux_screenutil,
+    _ux_shrink_wrap,
+    _ux_greeting,
+    _ux_exception_string,
+    _ux_media_query_size,
+    _ux_emoji_icon,
+    _logic_await_setstate_without_mounted,
+    _state_double_owner,
+  ];
+
   const FlutterPlugin()
       : super(
           id: 'flutter',
@@ -21,63 +35,63 @@ class FlutterPlugin extends BullseyePlugin {
   List<Hit> scan(ParsedFile file) {
     final hits = scanLines(file, [
       LineRule(
-        group: 'state',
-        rule: 'state.future_builder',
+        group: _state_future_builder.category,
+        rule: _state_future_builder.id,
         pattern: r'\b(FutureBuilder|StreamBuilder)\s*[<(]',
-        fix: 'The screen mode is a sealed union on an owner, not a builder widget.',
+        fix: _state_future_builder.remediation,
       ),
       LineRule(
-        group: 'state',
-        rule: 'state.controller_in_build',
+        group: _state_controller_in_build.category,
+        rule: _state_controller_in_build.id,
         pattern: r'\b(TextEditingController|ScrollController|FocusNode|TabController|AnimationController)\s*\(',
-        fix: 'Create it in initState and dispose it. A build method that constructs it leaks and resets the cursor.',
+        fix: _state_controller_in_build.remediation,
         inBuild: true,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.screenutil',
+        group: _ux_screenutil.category,
+        rule: _ux_screenutil.id,
         pattern: r'flutter_screenutil|ScreenUtilInit|\.w\b|\.sp\b',
-        fix: 'Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.',
+        fix: _ux_screenutil.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.shrink_wrap',
+        group: _ux_shrink_wrap.category,
+        rule: _ux_shrink_wrap.id,
         pattern: r'shrinkWrap\s*:\s*true',
-        fix: 'Give the list a bounded viewport. shrinkWrap is an overflow hack, not a layout.',
+        fix: _ux_shrink_wrap.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.greeting',
+        group: _ux_greeting.category,
+        rule: _ux_greeting.id,
         pattern: 'Welcome back|Hello,\\s|Good (morning|evening)',
-        fix: 'The title is the page or the period.',
+        fix: _ux_greeting.remediation,
         caseSensitive: false,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.exception_string',
+        group: _ux_exception_string.category,
+        rule: _ux_exception_string.id,
         pattern: r'''(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
-        fix: 'One sentence the person can act on, plus a retry. Never the exception text.',
+        fix: _ux_exception_string.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.media_query_size',
+        group: _ux_media_query_size.category,
+        rule: _ux_media_query_size.id,
         pattern: r'MediaQuery\.of\([^)]*\)\.size',
-        fix: 'Use the constraint you were given, or MediaQuery.sizeOf when size is really the input.',
+        fix: _ux_media_query_size.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.emoji_icon',
+        group: _ux_emoji_icon.category,
+        rule: _ux_emoji_icon.id,
         pattern: r'''Text\(\s*['"][^'"]*[👋✨🚀🔥💰📈⚠️]''',
-        fix: 'Emoji is not an icon. Use the one icon family, or none.',
+        fix: _ux_emoji_icon.remediation,
       ),
     ]);
     if (file.source.contains('await ') && file.source.contains('setState(') && !file.source.contains('mounted')) {
       hits.add(Hit(
-        group: 'logic',
-        rule: 'logic.await_setstate_without_mounted',
+        group: _logic_await_setstate_without_mounted.category,
+        rule: _logic_await_setstate_without_mounted.id,
         file: file.path,
         line: 1,
-        fix: 'After every await, return if the state is not mounted, then setState the next subtype.',
+        fix: _logic_await_setstate_without_mounted.remediation,
       ));
     }
     if (file.source.contains('setState(') &&
@@ -86,13 +100,113 @@ class FlutterPlugin extends BullseyePlugin {
             file.source.contains('BlocBuilder') ||
             file.source.contains('Provider.of'))) {
       hits.add(Hit(
-        group: 'state',
-        rule: 'state.double_owner',
+        group: _state_double_owner.category,
+        rule: _state_double_owner.id,
         file: file.path,
         line: 1,
-        fix: 'One owner. The notifier, bloc, cubit, or ChangeNotifier holds the union. The widget does not also setState a copy of it.',
+        fix: _state_double_owner.remediation,
       ));
     }
     return hits;
   }
 }
+
+final _state_future_builder = RuleDefinition(
+  id: 'state.future_builder',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'The screen mode is a sealed union on an owner, not a builder widget.',
+);
+
+final _state_controller_in_build = RuleDefinition(
+  id: 'state.controller_in_build',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Create it in initState and dispose it. A build method that constructs it leaks and resets the cursor.',
+);
+
+final _ux_screenutil = RuleDefinition(
+  id: 'ux.screenutil',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Use the 4px grid and textScaler. Scaling every value from a 375 frame breaks text size.',
+);
+
+final _ux_shrink_wrap = RuleDefinition(
+  id: 'ux.shrink_wrap',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Give the list a bounded viewport. shrinkWrap is an overflow hack, not a layout.',
+);
+
+final _ux_greeting = RuleDefinition(
+  id: 'ux.greeting',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'The title is the page or the period.',
+);
+
+final _ux_exception_string = RuleDefinition(
+  id: 'ux.exception_string',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'One sentence the person can act on, plus a retry. Never the exception text.',
+);
+
+final _ux_media_query_size = RuleDefinition(
+  id: 'ux.media_query_size',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Use the constraint you were given, or MediaQuery.sizeOf when size is really the input.',
+);
+
+final _ux_emoji_icon = RuleDefinition(
+  id: 'ux.emoji_icon',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Emoji is not an icon. Use the one icon family, or none.',
+);
+
+final _logic_await_setstate_without_mounted = RuleDefinition(
+  id: 'logic.await_setstate_without_mounted',
+  category: 'logic',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'After every await, return if the state is not mounted, then setState the next subtype.',
+);
+
+final _state_double_owner = RuleDefinition(
+  id: 'state.double_owner',
+  category: 'state',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'One owner. The notifier, bloc, cubit, or ChangeNotifier holds the union. The widget does not also setState a copy of it.',
+);

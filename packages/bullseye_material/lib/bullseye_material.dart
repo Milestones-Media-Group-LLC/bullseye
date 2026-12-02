@@ -3,6 +3,16 @@ import 'package:bullseye_core/bullseye_core.dart';
 const bullseyePlugin = MaterialPlugin();
 
 class MaterialPlugin extends BullseyePlugin {
+  @override
+  List<RuleDefinition> get ruleDefinitions => [
+    _ux_purple_seed,
+    _ux_fullscreen_spinner,
+    _ux_heavy_type,
+    _ux_template_font,
+    _ux_glass,
+    _ux_material_card_elevation,
+  ];
+
   const MaterialPlugin() : super(id: 'material', advice: '');
 
   @override
@@ -10,41 +20,101 @@ class MaterialPlugin extends BullseyePlugin {
     if (!imports(file, 'package:flutter/material.dart')) return const [];
     return scanLines(file, [
       LineRule(
-        group: 'ux',
-        rule: 'ux.purple_seed',
+        group: _ux_purple_seed.category,
+        rule: _ux_purple_seed.id,
         pattern: r'Colors\.deepPurple|Colors\.purpleAccent|primarySwatch\s*:\s*Colors\.purple',
-        fix: 'One accent from the product. Purple is the Material template, not a brand.',
+        fix: _ux_purple_seed.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.fullscreen_spinner',
+        group: _ux_fullscreen_spinner.category,
+        rule: _ux_fullscreen_spinner.id,
         pattern: r'CircularProgressIndicator\s*\(',
-        fix: 'If this replaces the scaffold, keep the bar and mark the region. A refresh must not clear the page.',
+        fix: _ux_fullscreen_spinner.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.heavy_type',
+        group: _ux_heavy_type.category,
+        rule: _ux_heavy_type.id,
         pattern: r'FontWeight\.(bold|w8\d\d|w9\d\d)',
-        fix: 'Weight 400 or 500. Hierarchy comes from size and color.',
+        fix: _ux_heavy_type.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.template_font',
+        group: _ux_template_font.category,
+        rule: _ux_template_font.id,
         pattern: r'GoogleFonts\.(poppins|montserrat|plusJakartaSans)',
-        fix: 'Use the family the direction names, usually the theme.',
+        fix: _ux_template_font.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.glass',
+        group: _ux_glass.category,
+        rule: _ux_glass.id,
         pattern: r'\bBackdropFilter\s*\(',
-        fix: 'A raised surface and a hairline. Blur is the Material template.',
+        fix: _ux_glass.remediation,
       ),
       LineRule(
-        group: 'ux',
-        rule: 'ux.material.card_elevation',
+        group: _ux_material_card_elevation.category,
+        rule: _ux_material_card_elevation.id,
         pattern: r'elevation\s*:\s*(?:[4-9]|\d{2,})',
-        fix: 'A hairline, or no shadow. Elevation is not hierarchy.',
+        fix: _ux_material_card_elevation.remediation,
       ),
     ]);
   }
 }
+
+final _ux_purple_seed = RuleDefinition(
+  id: 'ux.purple_seed',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'One accent from the product. Purple is the Material template, not a brand.',
+);
+
+final _ux_fullscreen_spinner = RuleDefinition(
+  id: 'ux.fullscreen_spinner',
+  category: 'ux',
+  classification: RuleClassification.probableAntiPattern,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'If this replaces the scaffold, keep the bar and mark the region. A refresh must not clear the page.',
+);
+
+final _ux_heavy_type = RuleDefinition(
+  id: 'ux.heavy_type',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Weight 400 or 500. Hierarchy comes from size and color.',
+);
+
+final _ux_template_font = RuleDefinition(
+  id: 'ux.template_font',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'Use the family the direction names, usually the theme.',
+);
+
+final _ux_glass = RuleDefinition(
+  id: 'ux.glass',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'A raised surface and a hairline. Blur is the Material template.',
+);
+
+final _ux_material_card_elevation = RuleDefinition(
+  id: 'ux.material.card_elevation',
+  category: 'ux',
+  classification: RuleClassification.styleAdvisory,
+  scope: RuleScope.file,
+  defaultSeverity: Severity.warning,
+  requiredCapability: EvidenceCapability.pattern,
+  remediation: 'A hairline, or no shadow. Elevation is not hierarchy.',
+);
