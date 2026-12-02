@@ -17,8 +17,35 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
+      - run: dart --version
       - run: dart pub get
       - run: dart run melos bootstrap
       - run: dart run melos run build
       - run: dart run melos run analyze
       - run: dart run melos run test
+
+  flutter-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter --version
+      - run: dart --version
+      - run: dart pub get
+      - run: dart run melos bootstrap
+      - run: dart run melos run build
+      - name: Analyze and test Flutter projects
+        shell: bash
+        run: |
+          for project in examples/before examples/after demo; do
+            (
+              cd "$project"
+              flutter pub get
+              flutter analyze --no-fatal-warnings --no-fatal-infos
+              if [ -d test ] && find test -name '*_test.dart' -print -quit | grep -q .; then
+                flutter test
+              fi
+            ) || exit 1
+          done
