@@ -116,18 +116,13 @@ class NativeFileReport {
   final String? policyError;
 }
 
-String? _cachedReportKey;
-NativeFileReport? _cachedReport;
-
 /// Applies the shared file-scope policy.
 ///
 /// [applied] with no `bullseye.json` is an empty policy, not a failure.
 /// [unavailable] means there is no trusted root, or the file is outside it.
-/// Nothing outside [root] is opened. [invalid] keeps the catalog findings.
-///
-/// The parsed report is reused when the source and the policy bytes match.
-/// Building that stamp still reads each `bullseye.json` on the path. The rule
-/// API has no shared per-unit context, so BE-302 tracks reading them once.
+/// [invalid] keeps the catalog findings. The only read is [PolicySnapshot.read],
+/// which rejects linked roots, linked directories, and linked policy files.
+/// There is no second read for a cache stamp. A later call sees rewritten bytes.
 NativeFileReport nativeReport(
   String path,
   String source, {
@@ -145,12 +140,7 @@ NativeFileReport nativeReport(
       policyError: 'No trusted policy root for this file',
     );
   }
-  final stamp = _policyStamp(root, relativePath);
-  final key = '$path\x00$source\x00${root.path}\x00$relativePath\x00$stamp';
-  if (_cachedReportKey == key && _cachedReport != null) return _cachedReport!;
-  final report = _applyPolicy(known, root, relativePath);
-  _cachedReportKey = key;
-  return _cachedReport = report;
+  return _applyPolicy(known, root, relativePath);
 }
 
 NativeFileReport _applyPolicy(
@@ -194,30 +184,4 @@ NativeFileReport _applyPolicy(
       policyError: '$error',
     );
   }
-}
-
-/// Bytes of `bullseye.json` at [root] and along [relativePath]'s directories.
-/// Ancestors of [root] are not read.
-String _policyStamp(Directory root, String relativePath) {
-  final buffer = StringBuffer();
-  void add(String directory) {
-    final file = File('$directory${Platform.pathSeparator}bullseye.json');
-    buffer
-      ..write(file.existsSync() ? file.readAsStringSync() : '')
-      ..write('\x00');
-  }
-
-  add(root.path);
-  final parts = relativePath.split('/');
-  if (parts.isEmpty) return buffer.toString();
-  final directories = parts.last.contains('.') || !relativePath.endsWith('/')
-      ? parts.sublist(0, parts.length - 1)
-      : parts;
-  var directory = root.path;
-  for (final part in directories) {
-    if (part.isEmpty || part == '.' || part == '..') break;
-    directory = '$directory${Platform.pathSeparator}$part';
-    add(directory);
-  }
-  return buffer.toString();
 }
