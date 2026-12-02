@@ -218,6 +218,64 @@ void main() {
     }
   });
 
+  test('linked policy files and directories are not followed', () {
+    final parent = Directory.systemTemp.createTempSync('bullseye-native-link-');
+    try {
+      const source = 'class Model { bool isLoading = true; }\n';
+      final real = Directory('${parent.path}/real')..createSync();
+      Directory('${real.path}/lib').createSync();
+      Link('${real.path}/bullseye.json').createSync('${real.path}/bullseye.json');
+      final linkedFile = nativeReport(
+        '${real.path}/lib/board.dart',
+        source,
+        root: real,
+        relativePath: 'lib/board.dart',
+      );
+      expect(linkedFile.state, NativePolicyState.invalid);
+      expect(linkedFile.policyError, 'bullseye.json must be a regular file');
+      expect(
+        linkedFile.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
+      );
+
+      final outside = Directory('${parent.path}/outside')..createSync();
+      Link('${outside.path}/bullseye.json').createSync(
+        '${outside.path}/bullseye.json',
+      );
+      final nested = Directory('${parent.path}/nested')..createSync();
+      Directory('${nested.path}/lib').createSync();
+      Link('${nested.path}/lib/gone').createSync(outside.path);
+      final linkedDir = nativeReport(
+        '${nested.path}/lib/gone/board.dart',
+        source,
+        root: nested,
+        relativePath: 'lib/gone/board.dart',
+      );
+      expect(linkedDir.state, NativePolicyState.invalid);
+      expect(linkedDir.policyError, 'Unsafe or missing policy directory');
+      expect(
+        linkedDir.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
+      );
+
+      final viaLink = Link('${parent.path}/root-link')..createSync(real.path);
+      final linkedRoot = nativeReport(
+        '${real.path}/lib/board.dart',
+        source,
+        root: Directory(viaLink.path),
+        relativePath: 'lib/board.dart',
+      );
+      expect(linkedRoot.state, NativePolicyState.invalid);
+      expect(linkedRoot.policyError, 'Policy root must be a real directory');
+      expect(
+        linkedRoot.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
+      );
+    } finally {
+      parent.deleteSync(recursive: true);
+    }
+  });
+
   test('relativeToRoot stays inside the package', () {
     expect(relativeToRoot('/pkg', '/pkg/lib/a.dart'), 'lib/a.dart');
     expect(relativeToRoot('/pkg', '/other/lib/a.dart'), isNull);
