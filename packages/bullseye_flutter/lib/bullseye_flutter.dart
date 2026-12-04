@@ -33,6 +33,12 @@ class FlutterPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
+    final hasFlutterUi = imports(file, 'package:flutter/') ||
+        file.types.any((t) =>
+            t.supertype == 'State' ||
+            t.supertype == 'StatefulWidget' ||
+            t.supertype == 'StatelessWidget');
+    final hasScreenUtil = hasFlutterUi || imports(file, 'package:flutter_screenutil/');
     final hits = scanLines(file, [
       LineRule(
         group: _state_future_builder.category,
@@ -50,7 +56,9 @@ class FlutterPlugin extends BullseyePlugin {
       LineRule(
         group: _ux_screenutil.category,
         rule: _ux_screenutil.id,
-        pattern: r'flutter_screenutil|ScreenUtilInit|\.w\b|\.sp\b',
+        pattern: hasScreenUtil
+            ? r'flutter_screenutil|ScreenUtilInit|\.w\b|\.sp\b'
+            : r'flutter_screenutil|ScreenUtilInit',
         fix: _ux_screenutil.remediation,
       ),
       LineRule(
@@ -66,12 +74,13 @@ class FlutterPlugin extends BullseyePlugin {
         fix: _ux_greeting.remediation,
         caseSensitive: false,
       ),
-      LineRule(
-        group: _ux_exception_string.category,
-        rule: _ux_exception_string.id,
-        pattern: r'''(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
-        fix: _ux_exception_string.remediation,
-      ),
+      if (hasFlutterUi)
+        LineRule(
+          group: _ux_exception_string.category,
+          rule: _ux_exception_string.id,
+          pattern: r'''(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
+          fix: _ux_exception_string.remediation,
+        ),
       LineRule(
         group: _ux_media_query_size.category,
         rule: _ux_media_query_size.id,
@@ -85,7 +94,10 @@ class FlutterPlugin extends BullseyePlugin {
         fix: _ux_emoji_icon.remediation,
       ),
     ]);
-    if (file.source.contains('await ') && file.source.contains('setState(') && !file.source.contains('mounted')) {
+    if (hasFlutterUi &&
+        RegExp(r'\bawait\b').hasMatch(file.source) &&
+        RegExp(r'\bsetState\s*\(').hasMatch(file.source) &&
+        !RegExp(r'\bmounted\b').hasMatch(file.source)) {
       hits.add(Hit(
         group: _logic_await_setstate_without_mounted.category,
         rule: _logic_await_setstate_without_mounted.id,
