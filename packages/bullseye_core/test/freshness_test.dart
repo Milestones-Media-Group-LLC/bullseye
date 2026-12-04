@@ -55,4 +55,18 @@ void main() {
     final graph = mapDirectory(root).graph;
     expect(graph.edges.where((e) => e['rel'] == 'ref'), isEmpty);
   });
+
+  test('mapDirectory skips vendor/ and *.g.dart files while scanning lib/*.dart', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-skip');
+    addTearDown(() => root.deleteSync(recursive: true));
+    Directory('${root.path}/lib').createSync(recursive: true);
+    Directory('${root.path}/vendor/pkg/lib').createSync(recursive: true);
+    File('${root.path}/lib/app.dart').writeAsStringSync('class AppModel {}');
+    File('${root.path}/lib/app.g.dart').writeAsStringSync('class GeneratedModel { bool isLoading = true; }');
+    File('${root.path}/vendor/pkg/lib/vendored.dart').writeAsStringSync('class VendoredModel { bool isLoading = true; }');
+    final project = mapDirectory(root);
+    expect(project.parsed.map((f) => f.path), ['lib/app.dart']);
+    expect(project.graph.nodes.where((n) => n['kind'] != 'file').map((n) => n['name']), ['AppModel']);
+    expect(project.graph.hits, isEmpty);
+  });
 }

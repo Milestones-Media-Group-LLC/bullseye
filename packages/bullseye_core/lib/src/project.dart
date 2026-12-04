@@ -10,7 +10,7 @@ import 'rule_registry.dart';
 
 const outDirName = '.bullseye';
 
-final _skipDir = {'.dart_tool', 'build', '.bullseye', '.unslop', '.git', 'node_modules'};
+final _skipDir = {'.dart_tool', 'build', '.bullseye', '.unslop', '.git', 'node_modules', 'vendor'};
 
 final _commonTypes = {
   'Widget',
@@ -457,7 +457,7 @@ List<File> _dartFiles(Directory root) {
       if (entity is Directory) {
         if (_skipDir.contains(name)) continue;
         walk(entity);
-      } else if (entity is File && name.endsWith('.dart')) {
+      } else if (entity is File && name.endsWith('.dart') && !name.endsWith('.g.dart')) {
         files.add(entity);
       }
     }
