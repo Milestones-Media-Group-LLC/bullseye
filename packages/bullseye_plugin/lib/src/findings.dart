@@ -94,13 +94,21 @@ final _codes = <String, LintCode>{
 
 LintCode _code(RuleDefinition rule) => LintCode(
   rule.diagnosticName,
-  'Bullseye ${rule.id}: {0}',
-  correctionMessage: rule.remediation,
+  'Bullseye ${rule.id}. {0}',
   severity: DiagnosticSeverity.WARNING,
 );
 
-/// Reports that shared policy could not be applied.
-final policyFailureCode = LintCode(
+/// File-scoped codes only. `bullseye.json` severity is not copied onto these
+/// codes: the analyzer uses the static severity, and `analysis_options.yaml`
+/// is what can raise or hide a code after this plugin reports it.
+List<LintCode> get bullseyeCodes => [
+  for (final rule in bullseyeRuleRegistry.forScope(RuleScope.file))
+    codeFor(rule.id)!,
+];
+
+/// One explicit failure when `bullseye.json` cannot be applied. Not a domain
+/// rule, and not a stand-in for an unknown rule id.
+const policyFailureCode = LintCode(
   'bullseye_policy',
   'Bullseye policy was not applied. {0}',
   severity: DiagnosticSeverity.WARNING,
