@@ -449,6 +449,9 @@ String? _pubspecName(String pubspec) {
   return match?.group(1);
 }
 
+/// Discovers workspace Dart sources while skipping `_skipDir` (including
+/// `vendor/`) and `*.g.dart` files to match `bullseye_plugin` (trading off
+/// graph/finding visibility into generated `*.g.dart` code to avoid noise).
 List<File> _dartFiles(Directory root) {
   final files = <File>[];
   void walk(Directory dir) {
