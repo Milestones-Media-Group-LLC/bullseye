@@ -16,7 +16,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const RepaintBoundary(child: ProviderScope(child: RouteBoardApp())),
+      RepaintBoundary(
+        child: ProviderScope(child: RouteBoardApp(day: DateTime(2026, 12, 7))),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pump(const Duration(milliseconds: 1));

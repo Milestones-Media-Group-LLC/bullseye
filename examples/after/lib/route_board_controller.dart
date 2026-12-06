@@ -76,16 +76,18 @@ class RouteBoardController
 }
 
 class RouteBoardScreen extends ConsumerWidget {
-  const RouteBoardScreen({super.key});
+  const RouteBoardScreen({this.day, super.key});
+
+  final DateTime? day;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final day = DateTime(now.year, now.month, now.day);
-    final state = ref.watch(routeBoardProvider(day));
-    final controller = ref.read(routeBoardProvider(day).notifier);
+    final now = day ?? DateTime.now();
+    final targetDay = DateTime(now.year, now.month, now.day);
+    final state = ref.watch(routeBoardProvider(targetDay));
+    final controller = ref.read(routeBoardProvider(targetDay).notifier);
     return RouteBoardView(
-      day: day,
+      day: targetDay,
       state: state,
       onRetry: controller.load,
       onRefresh: controller.refresh,
