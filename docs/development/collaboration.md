@@ -6,7 +6,7 @@ Issue labels are the routing source of truth. These are not GitHub user assignee
 | --- | --- |
 | `agent:chatgpt` | ChatGPT implementation lead; architecture, shared core, CLI/MCP, static review |
 | `agent:grok` | Grok implementation or runtime-validation lead; actual Dart execution where available |
-| `agent:antigravity` | Antigravity implementation, downstream dogfooding, and Dart/Flutter SDK validation lead |
+| `agent:agy` | Antigravity implementation, downstream dogfooding, and Dart/Flutter SDK validation lead |
 | `agent:shared` | Requires explicit coordination; appoint one writer before implementation |
 | `agent:maintainer` | Maintainer decision or ownership |
 | `review:chatgpt`, `review:grok`, `review:antigravity` | Independent review routing, not merge authority |
@@ -16,7 +16,7 @@ Issue labels are the routing source of truth. These are not GitHub user assignee
 | `priority:p0`, `priority:p1`, `priority:p2` | Critical path, next delivery, later roadmap |
 | `status:backlog`, `status:ready`, `status:in-progress`, `status:validation`, `status:review`, `status:done` | Task workflow (one status at a time) |
 
-Exactly one primary agent label per backlog item. Review labels can coexist. Ownership transfer requires maintainer approval or explicitly authorized coordination: replace only the prior agent label, update the issue's written owner, and sync the project Workstream field if present. Antigravity's Dart/Flutter SDK execution capability and dogfooding scope were verified and enabled by @jlambright on 2026-12-04; tasks routed to `agent:antigravity` remain subject to maintainer authorization and single-writer rules. No agent may claim execution it has not performed.
+Exactly one primary agent label per backlog item. Review labels can coexist. Ownership transfer requires maintainer approval or explicitly authorized coordination: replace only the prior agent label, update the issue's written owner, and sync the project Workstream field if present. Antigravity's Dart/Flutter SDK execution capability and dogfooding scope were verified and enabled by @jlambright on 2026-12-04; tasks routed to `agent:agy` remain subject to maintainer authorization and single-writer rules. No agent may claim execution it has not performed.
 
 ## Work selection
 
