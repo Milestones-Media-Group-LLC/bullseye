@@ -1,58 +1,51 @@
 # Consumer setup
 
 How a project (for example `jesus-football`, `SHAmen/ui/admin_mfe`) uses Bullseye.
+No checkout, build script or wrapper is needed. Pin one commit SHA (or tag) in
+each place below and bump them together.
 
-## Why not a `pubspec.yaml` dependency?
+## 1. Analyzer plugin (`analysis_options.yaml`)
 
-Bullseye is an analyzer plugin plus a CLI/MCP binary, not a library the app
-imports. `bullseye_plugin` pins `analyzer` and `analysis_server_plugin` exactly,
-and every Bullseye package uses `resolution: workspace`, so adding it as a
-`dev_dependency` (git or `pubspec_overrides.yaml`) conflicts with consumers'
-`build_runner`/`analyzer` constraints. Use a pinned checkout instead.
-`pubspec.yaml` git refs and `pubspec_overrides.yaml` still apply to the
-packages your app really imports (for example `flutter_mfe`).
-
-## Wrapper (one per consumer)
-
-Commit `tool/build_bullseye.sh`; bump the ref here and nowhere else:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export BULLSEYE_CONSUMER_ROOT="$ROOT"
-export BULLSEYE_REF="<commit-sha-or-tag>"   # bump here only
-LOCAL="${BULLSEYE_LOCAL:-}"
-[[ -z "$LOCAL" && -f "$ROOT/bullseye.local" ]] && LOCAL="$(head -n1 "$ROOT/bullseye.local")"
-DIR="${LOCAL:-$ROOT/.dart_tool/bullseye}"
-if [[ -z "$LOCAL" ]]; then
-  mkdir -p "$DIR"; git -C "$DIR" init -q 2>/dev/null
-  git -C "$DIR" remote add origin "${BULLSEYE_REPO:-https://github.com/Milestones-Media-Group-LLC/bullseye.git}" 2>/dev/null || true
-  git -C "$DIR" fetch -q --depth 1 origin "$BULLSEYE_REF" && git -C "$DIR" checkout -q --force FETCH_HEAD
-fi
-exec "$DIR/scripts/consumer-setup.sh" "$@"
+```yaml
+plugins:
+  bullseye_plugin:
+    git:
+      url: https://github.com/Milestones-Media-Group-LLC/bullseye.git
+      ref: <sha>
+      path: packages/bullseye_plugin
 ```
 
-The pinned ref must contain `scripts/consumer-setup.sh`.
+The analyzer resolves the plugin in its own package, so it does not touch your
+app's `pubspec.yaml` resolution. A cold start takes about 1 minute.
+Bullseye is not a `dev_dependency`: it resolves, but the analyzer does not use it.
 
-Modes: `--build` (default), `--fetch-only` (analyzer plugin only, used by CI
-analyze), `--if-missing`. `BULLSEYE_LOCAL=/path/to/bullseye` uses a sibling
-checkout without modifying it. Persist it by putting the path in a gitignored
-`bullseye.local` (the Bullseye analogue of `pubspec_overrides.yaml`, which you
-still use for `flutter_mfe` and other real pub deps; keep both gitignored).
+## 2. CLI and MCP server
 
-## Wiring
+```bash
+dart pub global activate --source git \
+  https://github.com/Milestones-Media-Group-LLC/bullseye.git \
+  --git-path packages/bullseye --git-ref <sha>
+dart pub global activate --source git \
+  https://github.com/Milestones-Media-Group-LLC/bullseye.git \
+  --git-path packages/bullseye_mcp --git-ref <sha>
+```
 
-- `analysis_options.yaml`: plugin `path: .dart_tool/bullseye/packages/bullseye_plugin`
-  (relative to the analysis root; never a sibling `../../bullseye`).
-- `.gitignore`: `.dart_tool/`, `.bullseye/`, `bullseye.local`, `pubspec_overrides.yaml`.
-- `mcp.json`: command `.dart_tool/bullseye/build/bullseye` (MCP subcommand).
-- melos/Taskfile: `bullseye:build` runs the wrapper; `bullseye:check` runs the binary.
-- Private repo in CI: authenticate git before the wrapper (shared action
-  `gitops/actions/bullseye-setup`).
+Then use `bullseye map|findings|brief .` and `bullseye_mcp` (in `mcp.json`).
+Put `$HOME/.pub-cache/bin` on `PATH`.
+
+## 3. Hygiene
+
+- `.gitignore`: `.bullseye/`, `pubspec_overrides.yaml`.
 - Scan scope: `bullseye.yaml` (`exclude`, `useGitignore`) and `.bullseyeignore`
   once the pinned ref includes BE-505.
+- Private repo in CI: authenticate git for `github.com/Milestones-Media-Group-LLC`
+  before `pub get`, `pub global activate` and `dart analyze` (shared action
+  `gitops/actions/bullseye-setup`). Fork and Dependabot PRs get no secrets.
 
-## Bumping
+## Local development
 
-Change `BULLSEYE_REF`, run the wrapper, run `bullseye:check`, commit.
+- Real pub deps (`flutter_mfe`, ...): gitignored `pubspec_overrides.yaml` with
+  `path:` entries to sibling checkouts.
+- Plugin: `analysis_options.yaml` cannot be overridden by pub; temporarily switch
+  the entry to `path: ../bullseye/packages/bullseye_plugin` and do not commit it.
+- CLI/MCP: `dart pub global activate --source path ../bullseye/packages/bullseye`.
