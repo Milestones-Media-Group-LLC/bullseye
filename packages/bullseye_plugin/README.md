@@ -33,7 +33,7 @@ File-level rules are shared with the CLI/MCP domain scanner, including language,
 
 - This is a file-level rule adapter; it reparses the current unit using Bullseye's parser. It does not make Bullseye's graph fully symbol-resolved.
 - Workspace-wide rules such as `melos.flutter_import_in_dart_package` require workspace context and remain available via `bullseye map` or `bullseye_map`.
-- The current adapter reports warnings and does not load `bullseye.json` policy overrides. CLI/MCP workspace scans apply those overrides separately.
+- The current adapter reports warnings and applies the shared file filter (`.gitignore`, `.bullseyeignore`, `exclude`) and `bullseye.yaml`/`bullseye.json` rule policy. CLI/MCP workspace scans apply those overrides separately.
 - Warnings are evidence for review, not proof of an architectural defect.
 
 For AI-assisted development, register both the official Dart MCP and [Bullseye MCP](../bullseye_mcp). Use Dart MCP for analyzer diagnostics, fixes and tests; use Bullseye for workspace maps, state ownership guidance and graph queries. Avoid rediscovering the same file-level warnings when the Dart analyzer has already surfaced them.

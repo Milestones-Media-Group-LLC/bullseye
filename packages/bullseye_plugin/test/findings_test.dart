@@ -280,4 +280,64 @@ void main() {
     expect(relativeToRoot('/pkg', '/pkg/lib/a.dart'), 'lib/a.dart');
     expect(relativeToRoot('/pkg', '/other/lib/a.dart'), isNull);
   });
+
+  test('plugin and workspace scan select the same files', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-parity-');
+    try {
+      const source = 'void f() { print(1); }\n';
+      final files = [
+        'lib/a.dart', 'lib/a.g.dart', 'gen/b.dart', 'examples/c.dart',
+        'vendor/d.dart', 'lib/legacy_old.dart', 'lib/legacy_keep.dart',
+        '.dart_tool/e.dart', 'tool/f.dart',
+      ];
+      for (final f in files) {
+        File('${root.path}/$f')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(source);
+      }
+      File('${root.path}/pubspec.yaml').writeAsStringSync('name: demo\n');
+      File('${root.path}/.gitignore').writeAsStringSync('gen/\n');
+      File('${root.path}/.bullseyeignore').writeAsStringSync('examples/\n');
+      File('${root.path}/bullseye.yaml').writeAsStringSync(
+        'exclude:\n  - "**/legacy_*.dart"\n  - "!lib/legacy_keep.dart"\n',
+      );
+      final scanned = mapDirectory(root, plugins: bullseyePlugins)
+          .graph
+          .nodes
+          .where((n) => n['kind'] == 'file')
+          .map((n) => n['name'] as String)
+          .toSet();
+      final viaPlugin = {
+        for (final f in files)
+          if (nativeReport('${root.path}/$f', source,
+                  root: root, relativePath: f)
+              .findings
+              .isNotEmpty)
+            f,
+      };
+      expect(viaPlugin, scanned);
+      expect(scanned, {'lib/a.dart', 'lib/legacy_keep.dart', 'tool/f.dart'});
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('unreadable ignore file keeps findings and reports why', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-badignore-');
+    try {
+      Directory('${root.path}/lib').createSync();
+      File('${root.path}/.bullseyeignore').writeAsStringSync('../escape\n');
+      final report = nativeReport(
+        '${root.path}/lib/a.dart',
+        'void f() { print(1); }\n',
+        root: root,
+        relativePath: 'lib/a.dart',
+      );
+      expect(report.state, NativePolicyState.invalid);
+      expect(report.policyError, contains('.bullseyeignore'));
+      expect(report.findings, isNotEmpty);
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
 }
