@@ -9,3 +9,5 @@ export 'src/test_log.dart' show summarizeTests;
 export 'src/policy.dart';
 export 'src/analysis_contract.dart';
 export 'src/rule_registry.dart';
+export 'src/ignore.dart' show IgnoreFormatException, IgnoreRules, maxIgnoreFileBytes, maxIgnorePatternLength, maxIgnorePatterns;
+export 'src/workspace_filter.dart' show WorkspaceFileFilter;

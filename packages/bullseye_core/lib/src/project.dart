@@ -7,10 +7,9 @@ import 'parse.dart';
 import 'plugin.dart';
 import 'policy.dart';
 import 'rule_registry.dart';
+import 'workspace_filter.dart';
 
 const outDirName = '.bullseye';
-
-final _skipDir = {'.dart_tool', 'build', '.bullseye', '.unslop', '.git', 'node_modules', 'vendor'};
 
 final _commonTypes = {
   'Widget',
@@ -80,7 +79,7 @@ ProjectMap mapDirectory(Directory root, {
   final packageName = _pubspecName(pubspecText);
   final active = [languagePlugin, ...plugins.where((plugin) => plugin.id != languagePlugin.id)];
   final stack = [for (final plugin in active) if (plugin.stackOf(pubspecText) case final id?) id];
-  final files = _dartFiles(root);
+  final files = _dartFiles(root, WorkspaceFileFilter.load(root));
   final parsed = <ParsedFile>[];
   var sourceLines = 0;
   for (final file in files) {
@@ -449,18 +448,19 @@ String? _pubspecName(String pubspec) {
   return match?.group(1);
 }
 
-/// Discovers workspace Dart sources while skipping `_skipDir` (including
-/// `vendor/`) and `*.g.dart` files to match `bullseye_plugin` (trading off
-/// graph/finding visibility into generated `*.g.dart` code to avoid noise).
-List<File> _dartFiles(Directory root) {
+/// Discovers workspace Dart sources through the shared [WorkspaceFileFilter]:
+/// the built-in skips (`.dart_tool`, `vendor/`, ...), `*.g.dart` (trading off
+/// graph/finding visibility into generated code to avoid noise), `.gitignore`,
+/// `.bullseyeignore` and `exclude` globs from `bullseye.yaml`.
+List<File> _dartFiles(Directory root, WorkspaceFileFilter filter) {
   final files = <File>[];
   void walk(Directory dir) {
     for (final entity in dir.listSync(followLinks: false)) {
-      final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+      final relative = _relative(root, entity);
       if (entity is Directory) {
-        if (_skipDir.contains(name)) continue;
+        if (filter.excludesDirectory(relative)) continue;
         walk(entity);
-      } else if (entity is File && name.endsWith('.dart') && !name.endsWith('.g.dart')) {
+      } else if (entity is File && filter.includesFile(relative)) {
         files.add(entity);
       }
     }
@@ -471,7 +471,7 @@ List<File> _dartFiles(Directory root) {
   return files;
 }
 
-String _relative(Directory root, File file) {
+String _relative(Directory root, FileSystemEntity file) {
   final rootPath = root.absolute.path.endsWith('/') ? root.absolute.path : '${root.absolute.path}/';
   final path = file.absolute.path;
   return path.startsWith(rootPath) ? path.substring(rootPath.length) : path;
