@@ -23,7 +23,7 @@ Start with #16 (Grok baseline). #34 (maintainer licensing decision with ChatGPT 
 - [ChatGPT handoff](chatgpt-handoff.md)
 - [Grok handoff](grok-handoff.md)
 
-The handoffs preserve their historical audit baseline; current repository and issue state supersedes historical status. `agent:antigravity` is enabled by maintainer authorization (@jlambright, 2026-12-04) for coordinated roadmap tasks and downstream dogfooding fixes (see [collaboration rules](collaboration.md)).
+The handoffs preserve their historical audit baseline; current repository and issue state supersedes historical status. `agent:agy` is enabled by maintainer authorization (@jlambright, 2026-12-04) for coordinated roadmap tasks and downstream dogfooding fixes (see [collaboration rules](collaboration.md)).
 
 ## Board
 
