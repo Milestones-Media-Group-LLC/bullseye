@@ -130,7 +130,7 @@ plugins:
     path: /absolute/path/to/bullseye/packages/bullseye_plugin
 ```
 
-Restart the analysis server. A warning is reported as `bullseye/<rule>`, with dots in the rule id turned into underscores (`state.flag_soup` becomes `bullseye/state_flag_soup`). Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
+Restart the analysis server. A warning's code is the rule id with dots turned into underscores (`state.flag_soup` becomes `state_flag_soup`). Silence an accepted finding with `// ignore: bullseye_plugin/state_flag_soup`; the CLI and MCP honor the same comment. Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
 
 Workspace checks need every member pubspec. `melos.flutter_import_in_dart_package` stays on `bullseye_map`. It is not an analyzer diagnostic. The current plugin emits warnings and does not apply the workspace's `bullseye.json` severity or disabled-rule configuration; that policy applies to the workspace scan. See the [analyzer plugin guide](packages/bullseye_plugin/README.md) for setup and limits.
 

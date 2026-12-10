@@ -102,7 +102,7 @@ class Example {
   void build() {
     print('hello');
     TextEditingController();
-    CircularProgressIndicator();
+    Center(child: CircularProgressIndicator());
     CupertinoActivityIndicator();
     Get.put(controller);
   }

@@ -44,11 +44,14 @@ class RiverpodPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
+    // AsyncValue is Riverpod's own union. It is a second state machine only
+    // beside another union: one declared here, or one it wraps.
+    final declaresUnion = file.types.any((type) => type.isSealed);
     final hits = scanLines(file, [
       LineRule(
         group: _state_async_value_and_union.category,
         rule: _state_async_value_and_union.id,
-        pattern: r'\bAsyncValue\s*<',
+        pattern: declaresUnion ? r'\bAsyncValue\s*<' : r'\bAsyncValue\s*<\s*\w*(?:State|Status)\s*>',
         fix: _state_async_value_and_union.remediation,
       ),
       LineRule(

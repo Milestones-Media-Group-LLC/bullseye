@@ -47,7 +47,7 @@ ParsedFile parseFromUnit({
     Iterable<NamedType> interfaces = const [],
   }) {
     final modifiers = <String>[];
-    var token = declaration.beginToken;
+    var token = declaration.firstTokenAfterCommentAndMetadata;
     while (token.offset < declaration.end && token.lexeme != name) {
       if (const {'sealed', 'base', 'final', 'interface', 'abstract', 'mixin'}
           .contains(token.lexeme)) {
@@ -65,6 +65,7 @@ ParsedFile parseFromUnit({
       mixins: mixins.map(nameOf).toList(),
       interfaces: interfaces.map(nameOf).toList(),
       line: line(declaration.offset),
+      endLine: line(declaration.end),
       methods: members.whereType<MethodDeclaration>().map((m) => m.name.lexeme).toList(),
     ));
   }

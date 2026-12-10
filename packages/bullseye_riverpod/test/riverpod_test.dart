@@ -31,4 +31,18 @@ class AppNotifier extends Notifier<int> {}
     expect(bullseyePlugin.stackOf('dependencies:\n  flutter_riverpod: any\n'), 'riverpod');
     expect(bullseyePlugin.stackOf('dependencies:\n  bloc: any\n'), isNull);
   });
+
+  test('AsyncValue is a second union only beside another union', () {
+    List<String> rulesIn(String source) => bullseyePlugin
+        .scan(parseDart('lib/a.dart', source))
+        .map((hit) => hit.rule)
+        .where((rule) => rule == 'state.async_value_and_union')
+        .toList();
+    expect(rulesIn('final items = Provider<AsyncValue<List<Item>>>((ref) => throw 0);'), isEmpty);
+    expect(rulesIn('final board = Provider<AsyncValue<PantryState>>((ref) => throw 0);'), hasLength(1));
+    expect(rulesIn('''
+sealed class Mode {}
+final items = Provider<AsyncValue<List<Item>>>((ref) => throw 0);
+'''), hasLength(1));
+  });
 }

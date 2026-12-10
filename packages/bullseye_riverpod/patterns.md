@@ -18,3 +18,11 @@ Do not:
 - Keep a copy of the union in a `State` field, or in `useState`.
 - Assign `state` synchronously inside `build`.
 - `ref.read` the union during `build` and expect the widget to rebuild.
+
+## Riverpod 3
+
+`flutter pub add flutter_riverpod` installs 3.x. [examples/after](../../examples/after) pins 2.x; [examples/pantry](../../examples/pantry) is the same shape on 3.x.
+
+- `Notifier` covers what `AutoDisposeNotifier`, `FamilyNotifier` and `AutoDisposeFamilyNotifier` did. Write `NotifierProvider.autoDispose<C, S>(C.new)`, and for a family give the notifier a constructor that takes the argument.
+- `StateProvider`, `StateNotifierProvider` and `ChangeNotifierProvider` live in `package:flutter_riverpod/legacy.dart`. Importing it for a screen mode is the same miss as before.
+- Ref and notifier methods throw after the provider is disposed. After every `await` in the notifier, `if (!ref.mounted) return;` before assigning `state`. `ref.mounted` covers disposal only; keep a generation counter when a newer load can overtake an older one.

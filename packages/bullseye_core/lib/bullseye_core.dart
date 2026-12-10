@@ -4,7 +4,7 @@ export 'src/model.dart' show Confidence, Graph, Hit, ParsedFile, Severity, Span,
 export 'src/parse.dart' show parseDart, parseFromUnit;
 export 'src/plugin.dart' show BullseyePlugin;
 export 'src/project.dart' show ParseCache, ProjectMap, loadGraph, mapDirectory, mapSummary, outDirName, queryGraph, renderBrief, writeMap;
-export 'src/rules.dart' show LineRule, imports, scanLines;
+export 'src/rules.dart' show LineRule, imports, importsCupertino, importsMaterial, scanLines;
 export 'src/test_log.dart' show summarizeTests;
 export 'src/policy.dart';
 export 'src/analysis_contract.dart';

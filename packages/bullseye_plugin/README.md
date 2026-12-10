@@ -25,7 +25,16 @@ plugins:
 
 ## Diagnostics
 
-The plugin registers as `bullseye` and emits warnings with snake_case diagnostic names, e.g. `bullseye/state_flag_soup` for the domain rule `state.flag_soup`. Messages include remediation guidance. The plugin does not register automatic fixes.
+The plugin emits warnings with snake_case diagnostic codes, e.g. `state_flag_soup` for the domain rule `state.flag_soup`. Messages start with `Bullseye <rule id>` and include remediation guidance. The plugin does not register automatic fixes.
+
+To accept a finding, use the analyzer's ignore comments with the plugin's package name as the prefix. `bullseye/<code>` does not work:
+
+```dart
+// ignore: bullseye_plugin/logic_fake_delay
+await Future<void>.delayed(latency);
+```
+
+`// ignore_for_file: bullseye_plugin/<code>` covers a whole file. `bullseye map`, `bullseye findings` and the MCP tools honor the same comments, so every surface reports the same hits.
 
 File-level rules are shared with the CLI/MCP domain scanner, including language, Flutter, Material, Cupertino and supported state-management patterns. Files ending in `.g.dart` and paths containing `.dart_tool` are skipped.
 

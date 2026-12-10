@@ -34,10 +34,9 @@ class FlutterPlugin extends BullseyePlugin {
   @override
   List<Hit> scan(ParsedFile file) {
     final hasFlutterUi = imports(file, 'package:flutter/') ||
-        file.types.any((t) =>
-            t.supertype == 'State' ||
-            t.supertype == 'StatefulWidget' ||
-            t.supertype == 'StatelessWidget');
+        importsMaterial(file) ||
+        importsCupertino(file) ||
+        file.types.any((t) => _widgetTypes.contains(t.supertype));
     final hasScreenUtil = hasFlutterUi || imports(file, 'package:flutter_screenutil/');
     final hits = scanLines(file, [
       LineRule(
@@ -93,39 +92,54 @@ class FlutterPlugin extends BullseyePlugin {
       LineRule(
         group: _ux_emoji_icon.category,
         rule: _ux_emoji_icon.id,
-        pattern: r'''Text\(\s*['"][^'"]*[👋✨🚀🔥💰📈⚠️]''',
+        // Emoji blocks by code point. The analysis server's plugin runtime
+        // rejects \p{Extended_Pictographic}, and ©, ® and ™ stay ordinary text.
+        pattern: r'''Text\(\s*['"][^'"]*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]''',
+        unicode: true,
         fix: _ux_emoji_icon.remediation,
         inStrings: true,
       ),
     ]);
-    if (hasFlutterUi &&
-        RegExp(r'\bawait\b').hasMatch(file.code) &&
-        RegExp(r'\bsetState\s*\(').hasMatch(file.code) &&
-        !RegExp(r'\bmounted\b').hasMatch(file.code)) {
-      hits.add(Hit(
-        group: _logic_await_setstate_without_mounted.category,
-        rule: _logic_await_setstate_without_mounted.id,
-        file: file.path,
-        line: 1,
-        fix: _logic_await_setstate_without_mounted.remediation,
-      ));
-    }
-    if (file.code.contains('setState(') &&
-        (file.code.contains('ref.watch') ||
-            file.code.contains('context.watch') ||
-            file.code.contains('BlocBuilder') ||
-            file.code.contains('Provider.of'))) {
-      hits.add(Hit(
-        group: _state_double_owner.category,
-        rule: _state_double_owner.id,
-        file: file.path,
-        line: 1,
-        fix: _state_double_owner.remediation,
-      ));
+    final codeLines = file.code.split('\n');
+    for (final type in file.types) {
+      if (type.supertype != 'State' && type.supertype != 'ConsumerState') continue;
+      final body = codeLines.sublist(type.line - 1, type.endLine).join('\n');
+      if (!RegExp(r'\bsetState\s*\(').hasMatch(body)) continue;
+      if (hasFlutterUi && RegExp(r'\bawait\b').hasMatch(body) && !RegExp(r'\bmounted\b').hasMatch(body)) {
+        hits.add(Hit(
+          group: _logic_await_setstate_without_mounted.category,
+          rule: _logic_await_setstate_without_mounted.id,
+          file: file.path,
+          line: type.line,
+          fix: _logic_await_setstate_without_mounted.remediation,
+        ));
+      }
+      if (RegExp(r'ref\.watch|context\.watch|BlocBuilder|Provider\.of').hasMatch(body)) {
+        hits.add(Hit(
+          group: _state_double_owner.category,
+          rule: _state_double_owner.id,
+          file: file.path,
+          line: type.line,
+          fix: _state_double_owner.remediation,
+        ));
+      }
     }
     return hits;
   }
 }
+
+const _widgetTypes = {
+  'State',
+  'StatefulWidget',
+  'StatelessWidget',
+  'ConsumerWidget',
+  'ConsumerStatefulWidget',
+  'ConsumerState',
+  'HookWidget',
+  'HookConsumerWidget',
+  'StatefulHookWidget',
+  'StatefulHookConsumerWidget',
+};
 
 final _state_future_builder = RuleDefinition(
   id: 'state.future_builder',
