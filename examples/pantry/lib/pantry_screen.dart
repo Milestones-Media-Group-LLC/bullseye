@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'add_item_sheet.dart';
+import 'item_detail_screen.dart';
 import 'pantry_controller.dart';
 import 'pantry_item.dart';
 import 'pantry_state.dart';
@@ -18,7 +19,11 @@ class PantryScreen extends ConsumerWidget {
       today: DateTime.now(),
       onRetry: controller.load,
       onFilter: controller.setFilter,
+      onSearch: controller.setQuery,
       onRemove: controller.remove,
+      onOpen: (item) => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ItemDetailScreen(itemId: item.id)),
+      ),
       onAdd: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -34,7 +39,9 @@ class PantryView extends StatelessWidget {
     required this.today,
     required this.onRetry,
     required this.onFilter,
+    required this.onSearch,
     required this.onRemove,
+    required this.onOpen,
     required this.onAdd,
     super.key,
   });
@@ -43,7 +50,9 @@ class PantryView extends StatelessWidget {
   final DateTime today;
   final VoidCallback onRetry;
   final ValueChanged<PantryFilter> onFilter;
+  final ValueChanged<String> onSearch;
   final ValueChanged<PantryItem> onRemove;
+  final ValueChanged<PantryItem> onOpen;
   final VoidCallback onAdd;
 
   @override
@@ -75,7 +84,9 @@ class PantryView extends StatelessWidget {
             ready: ready,
             today: today,
             onFilter: onFilter,
+            onSearch: onSearch,
             onRemove: onRemove,
+            onOpen: onOpen,
           ),
       },
     );
@@ -87,13 +98,17 @@ class _ReadyList extends StatelessWidget {
     required this.ready,
     required this.today,
     required this.onFilter,
+    required this.onSearch,
     required this.onRemove,
+    required this.onOpen,
   });
 
   final PantryReady ready;
   final DateTime today;
   final ValueChanged<PantryFilter> onFilter;
+  final ValueChanged<String> onSearch;
   final ValueChanged<PantryItem> onRemove;
+  final ValueChanged<PantryItem> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +117,15 @@ class _ReadyList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SearchBar(
+            hintText: 'Search the pantry',
+            leading: const Icon(Icons.search),
+            elevation: const WidgetStatePropertyAll(0),
+            onChanged: onSearch,
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: SegmentedButton<PantryFilter>(
@@ -123,8 +147,10 @@ class _ReadyList extends StatelessWidget {
           child: items.isEmpty
               ? Center(
                   child: Text(switch (ready.filter) {
+                    _ when ready.query.trim().isNotEmpty => 'Nothing matches "${ready.query.trim()}".',
+                    PantryFilter.all => 'Nothing stocked.',
                     PantryFilter.expired => 'Nothing has expired.',
-                    _ => 'Nothing expires in the next three days.',
+                    PantryFilter.expiringSoon => 'Nothing expires in the next three days.',
                   }),
                 )
               : ListView.builder(
@@ -133,6 +159,7 @@ class _ReadyList extends StatelessWidget {
                     item: items[index],
                     today: today,
                     onRemove: onRemove,
+                    onOpen: onOpen,
                   ),
                 ),
         ),
@@ -142,11 +169,12 @@ class _ReadyList extends StatelessWidget {
 }
 
 class _ItemRow extends StatelessWidget {
-  const _ItemRow({required this.item, required this.today, required this.onRemove});
+  const _ItemRow({required this.item, required this.today, required this.onRemove, required this.onOpen});
 
   final PantryItem item;
   final DateTime today;
   final ValueChanged<PantryItem> onRemove;
+  final ValueChanged<PantryItem> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +198,7 @@ class _ItemRow extends StatelessWidget {
         ),
       ),
       child: ListTile(
+        onTap: () => onOpen(item),
         title: Text(item.name),
         subtitle: Text(label, style: TextStyle(color: color)),
         trailing: Text('× ${item.quantity}', style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
