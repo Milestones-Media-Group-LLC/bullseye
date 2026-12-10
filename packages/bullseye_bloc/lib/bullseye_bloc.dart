@@ -19,6 +19,9 @@ class BlocPlugin extends BullseyePlugin {
         );
 
   @override
+  Set<String> get packages => const {'bloc', 'flutter_bloc'};
+
+  @override
   String? stackOf(String pubspec) {
     if (pubspec.contains('flutter_bloc') || RegExp(r'^\s+bloc\s*:', multiLine: true).hasMatch(pubspec)) return id;
     return null;
