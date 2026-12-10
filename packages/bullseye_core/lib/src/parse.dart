@@ -116,6 +116,8 @@ ParsedFile parseFromUnit({
         Span(line(method.offset), line(method.end > method.offset ? method.end - 1 : method.end)),
     ],
     source: source,
+    unit: unit,
+    lineInfo: lineInfo,
     identifiers: visitor.names,
     syntaxErrorCount: syntaxErrorCount,
   );

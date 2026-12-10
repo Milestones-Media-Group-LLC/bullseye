@@ -5,6 +5,37 @@ import 'package:test/test.dart';
 import 'package:bullseye/bullseye.dart';
 
 void main() {
+  test('state-tool rules run only in workspace members that depend on the tool', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-scope');
+    addTearDown(() => root.deleteSync(recursive: true));
+    void write(String path, String text) =>
+        (File('${root.path}/$path')..createSync(recursive: true)).writeAsStringSync(text);
+    write('pubspec.yaml', 'name: ws\nworkspace:\n  - shop\n  - core\n');
+    write('shop/pubspec.yaml', 'name: shop\ndependencies:\n  provider: ^6.0.0\n');
+    write('core/pubspec.yaml', 'name: core\ndependencies:\n  meta: ^1.0.0\n');
+    const notifier = '''
+class Cart extends ChangeNotifier {
+  final items = <String>[];
+  void add(String item) { items.add(item); notifyListeners(); }
+}
+''';
+    write('shop/lib/cart.dart', notifier);
+    write('core/lib/cart.dart', notifier);
+
+    final project = mapDirectory(root, plugins: bullseyePlugins);
+    final mutations = project.graph.hits
+        .where((hit) => hit.rule == 'state.provider.mutate')
+        .map((hit) => hit.file);
+    expect(mutations, ['shop/lib/cart.dart']);
+    expect(project.graph.stack, ['provider']);
+    final owners = {
+      for (final node in project.graph.nodes)
+        if (node['kind'] == 'file') node['name']: node['owners'],
+    };
+    expect(owners['shop/lib/cart.dart'], contains('provider'));
+    expect(owners['core/lib/cart.dart'], isNot(contains('provider')));
+  });
+
   test('strings and comments do not become types', () {
     final parsed = parseDart('sample.dart', '''
 class Real extends Parent {}

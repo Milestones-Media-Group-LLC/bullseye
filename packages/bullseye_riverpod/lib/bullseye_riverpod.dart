@@ -23,6 +23,9 @@ class RiverpodPlugin extends BullseyePlugin {
         );
 
   @override
+  Set<String> get packages => const {'riverpod', 'flutter_riverpod', 'hooks_riverpod'};
+
+  @override
   String? stackOf(String pubspec) {
     if (pubspec.contains('flutter_riverpod') || pubspec.contains('hooks_riverpod') || pubspec.contains('\nriverpod:')) {
       return id;
