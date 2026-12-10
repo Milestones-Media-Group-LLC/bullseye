@@ -26,3 +26,4 @@ Do not:
 - `Notifier` covers what `AutoDisposeNotifier`, `FamilyNotifier` and `AutoDisposeFamilyNotifier` did. Write `NotifierProvider.autoDispose<C, S>(C.new)`, and for a family give the notifier a constructor that takes the argument.
 - `StateProvider`, `StateNotifierProvider` and `ChangeNotifierProvider` live in `package:flutter_riverpod/legacy.dart`. Importing it for a screen mode is the same miss as before.
 - Ref and notifier methods throw after the provider is disposed. After every `await` in the notifier, `if (!ref.mounted) return;` before assigning `state`. `ref.mounted` covers disposal only; keep a generation counter when a newer load can overtake an older one.
+- An optimistic change that rolls back after a failed save must first check the item still holds the value it wrote. Otherwise a slow failure undoes a newer change that succeeded.

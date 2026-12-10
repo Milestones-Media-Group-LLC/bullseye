@@ -33,8 +33,30 @@ class PantryController extends Notifier<PantryState> {
   }
 
   void setFilter(PantryFilter filter) {
-    if (state case PantryReady current) {
-      state = PantryReady(items: current.items, filter: filter);
+    if (state case PantryReady current) state = current.copyWith(filter: filter);
+  }
+
+  void setQuery(String query) {
+    if (state case PantryReady current) state = current.copyWith(query: query);
+  }
+
+  /// Applies the new quantity at once and puts the old one back if saving fails.
+  Future<void> setQuantity(PantryItem item, int quantity) async {
+    final current = state;
+    if (current is! PantryReady || quantity < 1) return;
+    final updated = item.withQuantity(quantity);
+    state = current.copyWith(items: [for (final i in current.items) i.id == item.id ? updated : i]);
+    try {
+      await _repo.update(updated);
+    } on PantryUnavailable {
+      if (!ref.mounted) return;
+      final now = state;
+      // A later change owns the item now; rolling back would undo it.
+      if (now is! PantryReady || !identical(now.byId(item.id), updated)) return;
+      state = now.copyWith(
+        items: [for (final i in now.items) i.id == item.id ? item : i],
+        notice: 'The quantity of ${item.name} was not saved; try again.',
+      );
     }
   }
 
@@ -44,10 +66,9 @@ class PantryController extends Notifier<PantryState> {
       final item = await _repo.add(name, quantity, expiresOn);
       if (!ref.mounted) return false;
       final current = state;
-      state = PantryReady(
-        items: [if (current is PantryReady) ...current.items, item],
-        filter: current is PantryReady ? current.filter : PantryFilter.all,
-      );
+      state = current is PantryReady
+          ? current.copyWith(items: [...current.items, item])
+          : PantryReady(items: [item]);
       return true;
     } on PantryUnavailable {
       return false;
@@ -58,16 +79,12 @@ class PantryController extends Notifier<PantryState> {
     final current = state;
     if (current is! PantryReady) return;
     final rest = [...current.items]..remove(item);
-    state = rest.isEmpty ? const PantryEmpty() : PantryReady(items: rest, filter: current.filter);
+    state = rest.isEmpty ? const PantryEmpty() : current.copyWith(items: rest);
     try {
       await _repo.remove(item.id);
     } on PantryUnavailable {
       if (!ref.mounted) return;
-      state = PantryReady(
-        items: current.items,
-        filter: current.filter,
-        notice: '${item.name} is still in the pantry. Removing it failed; try again.',
-      );
+      state = current.copyWith(notice: '${item.name} is still in the pantry. Removing it failed; try again.');
     }
   }
 }
