@@ -1,3 +1,5 @@
+import 'strip.dart';
+
 class TypeDecl {
   TypeDecl({
     required this.file,
@@ -53,6 +55,12 @@ class ParsedFile {
   final String source;
   final Set<String> identifiers;
   final int syntaxErrorCount;
+
+  /// [source] with comments and string contents blanked; rules match code here.
+  late final String code = stripDart(source);
+
+  /// [source] with only comments blanked, for rules about user-visible text.
+  late final String codeAndStrings = stripDart(source, keepStrings: true);
 
   int get lines => '\n'.allMatches(source).length + 1;
 }

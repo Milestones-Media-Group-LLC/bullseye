@@ -25,7 +25,7 @@ class ProviderPlugin extends BullseyePlugin {
   @override
   void annotate(ParsedFile file, Set<String> owners) {
     if (imports(file, 'package:provider/')) owners.add('imports provider');
-    if (file.source.contains('ChangeNotifierProvider') || file.source.contains('Consumer<')) owners.add('provider');
+    if (file.code.contains('ChangeNotifierProvider') || file.code.contains('Consumer<')) owners.add('provider');
   }
 
   @override
@@ -44,7 +44,7 @@ class ProviderPlugin extends BullseyePlugin {
         fix: _state_provider_listen.remediation,
       ),
     ]);
-    if (file.source.contains('notifyListeners(') && RegExp(r'\.(add|remove)\(').hasMatch(file.source)) {
+    if (file.code.contains('notifyListeners(') && RegExp(r'\.(add|remove)\(').hasMatch(file.code)) {
       hits.add(Hit(
         group: _state_provider_mutate.category,
         rule: _state_provider_mutate.id,

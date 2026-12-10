@@ -7,6 +7,7 @@ class LineRule {
     required String pattern,
     required this.fix,
     this.inBuild = false,
+    this.inStrings = false,
     bool caseSensitive = true,
   }) : pattern = RegExp(pattern, caseSensitive: caseSensitive);
 
@@ -15,17 +16,22 @@ class LineRule {
   final RegExp pattern;
   final String fix;
   final bool inBuild;
+
+  /// Also match string contents, for rules about user-visible text.
+  /// Comments never match.
+  final bool inStrings;
 }
 
 /// Applies line rules. One hit per rule per line.
 List<Hit> scanLines(ParsedFile file, List<LineRule> rules) {
   final hits = <Hit>[];
   final seen = <String>{};
-  final lines = file.source.split('\n');
-  for (var index = 0; index < lines.length; index++) {
-    final line = lines[index];
+  final codeLines = file.code.split('\n');
+  final textLines = file.codeAndStrings.split('\n');
+  for (var index = 0; index < codeLines.length; index++) {
     final lineNo = index + 1;
     for (final rule in rules) {
+      final line = rule.inStrings ? textLines[index] : codeLines[index];
       if (!rule.pattern.hasMatch(line)) continue;
       if (rule.inBuild && !file.buildSpans.any((span) => span.contains(lineNo))) continue;
       if (!seen.add('${rule.rule}:$lineNo')) continue;

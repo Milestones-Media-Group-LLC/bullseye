@@ -60,6 +60,7 @@ class FlutterPlugin extends BullseyePlugin {
             ? r'flutter_screenutil|ScreenUtilInit|\.w\b|\.sp\b'
             : r'flutter_screenutil|ScreenUtilInit',
         fix: _ux_screenutil.remediation,
+        inStrings: true,
       ),
       LineRule(
         group: _ux_shrink_wrap.category,
@@ -72,6 +73,7 @@ class FlutterPlugin extends BullseyePlugin {
         rule: _ux_greeting.id,
         pattern: 'Welcome back|Hello,\\s|Good (morning|evening)',
         fix: _ux_greeting.remediation,
+        inStrings: true,
         caseSensitive: false,
       ),
       if (hasFlutterUi)
@@ -80,6 +82,7 @@ class FlutterPlugin extends BullseyePlugin {
           rule: _ux_exception_string.id,
           pattern: r'''(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
           fix: _ux_exception_string.remediation,
+          inStrings: true,
         ),
       LineRule(
         group: _ux_media_query_size.category,
@@ -92,12 +95,13 @@ class FlutterPlugin extends BullseyePlugin {
         rule: _ux_emoji_icon.id,
         pattern: r'''Text\(\s*['"][^'"]*[👋✨🚀🔥💰📈⚠️]''',
         fix: _ux_emoji_icon.remediation,
+        inStrings: true,
       ),
     ]);
     if (hasFlutterUi &&
-        RegExp(r'\bawait\b').hasMatch(file.source) &&
-        RegExp(r'\bsetState\s*\(').hasMatch(file.source) &&
-        !RegExp(r'\bmounted\b').hasMatch(file.source)) {
+        RegExp(r'\bawait\b').hasMatch(file.code) &&
+        RegExp(r'\bsetState\s*\(').hasMatch(file.code) &&
+        !RegExp(r'\bmounted\b').hasMatch(file.code)) {
       hits.add(Hit(
         group: _logic_await_setstate_without_mounted.category,
         rule: _logic_await_setstate_without_mounted.id,
@@ -106,11 +110,11 @@ class FlutterPlugin extends BullseyePlugin {
         fix: _logic_await_setstate_without_mounted.remediation,
       ));
     }
-    if (file.source.contains('setState(') &&
-        (file.source.contains('ref.watch') ||
-            file.source.contains('context.watch') ||
-            file.source.contains('BlocBuilder') ||
-            file.source.contains('Provider.of'))) {
+    if (file.code.contains('setState(') &&
+        (file.code.contains('ref.watch') ||
+            file.code.contains('context.watch') ||
+            file.code.contains('BlocBuilder') ||
+            file.code.contains('Provider.of'))) {
       hits.add(Hit(
         group: _state_double_owner.category,
         rule: _state_double_owner.id,

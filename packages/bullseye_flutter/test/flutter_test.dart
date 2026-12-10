@@ -117,4 +117,50 @@ double dot(dynamic a, dynamic b) => a.w + b.sp;
       );
     });
   });
+
+  group('comments and strings', () {
+    Set<String> rulesIn(String source) =>
+        bullseyePlugin.scan(parseDart('lib/view.dart', source)).map((hit) => hit.rule).toSet();
+
+    test('text rules read strings but not comments', () {
+      final rules = rulesIn('''
+import 'package:flutter/material.dart';
+// Text('🚀 Welcome back') was the old header.
+final header = Text('Welcome back');
+''');
+      expect(rules, contains('ux.greeting'));
+      expect(rules, isNot(contains('ux.emoji_icon')));
+    });
+
+    test('a state owner named only in a comment is not a second owner', () {
+      final rules = rulesIn('''
+import 'package:flutter/material.dart';
+class _PageState extends State<Page> {
+  // TODO: replace setState with ref.watch(counterProvider).
+  void bump() => setState(() => count++);
+}
+''');
+      expect(rules, isNot(contains('state.double_owner')));
+    });
+
+    test('a mounted check in a comment does not hide the missing guard', () {
+      final rules = rulesIn('''
+import 'package:flutter/material.dart';
+class _PageState extends State<Page> {
+  Future<void> load() async {
+    await fetch();
+    setState(() {}); // should check mounted first
+  }
+}
+''');
+      expect(rules, contains('logic.await_setstate_without_mounted'));
+    });
+
+    test('the screenutil import line still counts', () {
+      final hits = bullseyePlugin.scan(parseDart('lib/scale.dart', '''
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+'''));
+      expect(hits.map((hit) => (hit.rule, hit.line)), contains(('ux.screenutil', 1)));
+    });
+  });
 }
