@@ -14,7 +14,7 @@ class CupertinoPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
-    if (!imports(file, 'package:flutter/cupertino.dart')) return const [];
+    if (!importsCupertino(file)) return const [];
     final hits = scanLines(file, [
       LineRule(
         group: _ux_cupertino_spinner.category,

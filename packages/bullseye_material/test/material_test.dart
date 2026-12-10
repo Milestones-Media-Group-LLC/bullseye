@@ -10,4 +10,36 @@ void main() {
     expect(bullseyePlugin.scan(withKit).map((hit) => hit.rule), contains('ux.purple_seed'));
     expect(bullseyePlugin.scan(without), isEmpty);
   });
+
+  test('package:material_ui is material too', () {
+    final parsed = parseDart('lib/main.dart', '''
+import 'package:material_ui/material_ui.dart';
+final theme = ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple));
+''');
+    expect(bullseyePlugin.scan(parsed).map((hit) => hit.rule), contains('ux.purple_seed'));
+  });
+
+  test('only a centered spinner on a screen without an app bar replaces the page', () {
+    List<int> spinners(String source) => bullseyePlugin
+        .scan(parseDart('lib/a.dart', "import 'package:material_ui/material_ui.dart';\n$source"))
+        .where((hit) => hit.rule == 'ux.fullscreen_spinner')
+        .map((hit) => hit.line)
+        .toList();
+    expect(spinners('''
+final page = Scaffold(
+  body: Center(
+    child: CircularProgressIndicator(),
+  ),
+);
+'''), [4]);
+    expect(spinners('''
+final page = Scaffold(
+  appBar: AppBar(title: Text('Pantry')),
+  body: Center(child: CircularProgressIndicator()),
+);
+'''), isEmpty);
+    expect(spinners('''
+final save = FilledButton(onPressed: null, child: CircularProgressIndicator());
+'''), isEmpty);
+  });
 }

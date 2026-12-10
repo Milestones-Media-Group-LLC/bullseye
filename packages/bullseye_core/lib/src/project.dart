@@ -7,6 +7,7 @@ import 'parse.dart';
 import 'plugin.dart';
 import 'policy.dart';
 import 'rule_registry.dart';
+import 'rules.dart';
 import 'workspace_filter.dart';
 
 const outDirName = '.bullseye';
@@ -92,7 +93,7 @@ ProjectMap mapDirectory(Directory root, {
   cache?.retain(parsed.map((file) => file.path).toSet());
   final rawHits = <Hit>[
     for (final file in parsed)
-      for (final plugin in active) ...plugin.scan(file),
+      ...dropIgnored(file, [for (final plugin in active) ...plugin.scan(file)]),
     for (final plugin in active) ...plugin.scanWorkspace(root, parsed),
   ];
   final registry = RuleRegistry.fromPlugins(active);

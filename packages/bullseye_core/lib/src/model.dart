@@ -10,6 +10,7 @@ class TypeDecl {
     required this.mixins,
     required this.interfaces,
     required this.line,
+    required this.endLine,
     required this.methods,
   });
 
@@ -21,6 +22,7 @@ class TypeDecl {
   final List<String> mixins;
   final List<String> interfaces;
   final int line;
+  final int endLine;
   final List<String> methods;
 
   String get id => 't:$file:$name';

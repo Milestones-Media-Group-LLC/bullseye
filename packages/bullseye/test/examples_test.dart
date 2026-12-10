@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 void main() {
   final before = _example('before');
   final after = _example('after');
+  final pantry = _example('pantry');
 
   test('the before route board is the screen agents emit', () {
     final project = mapDirectory(before, plugins: bullseyePlugins);
@@ -57,6 +58,18 @@ void main() {
     final query = lines.join('\n');
     expect(query, contains('RouteBoardReady'));
     expect(query, contains('RouteBoardState'));
+  });
+
+  test('the pantry app, built with Bullseye in the loop, has no hits', () {
+    final project = mapDirectory(pantry, plugins: bullseyePlugins);
+    expect(project.graph.stack, contains('riverpod'));
+    expect(
+      project.graph.hits,
+      isEmpty,
+      reason: project.graph.hits
+          .map((hit) => '${hit.rule} ${hit.file}:${hit.line}')
+          .join('\n'),
+    );
   });
 }
 
