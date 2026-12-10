@@ -172,6 +172,21 @@ INFO|LINT|PREFER_CONST_CONSTRUCTORS|/app/lib/d.dart|1|1|4|Use const
     expect(summary, contains('test/board_test.dart:12:5'));
     expect(summary, isNot(contains('loading arm')));
   });
+
+  test('findings --files prints scanned workspace paths', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-files-flag');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File('${root.path}/lib/a.dart')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('class A {}\n');
+    File('${root.path}/lib/b.dart')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('class B {}\n');
+    File('${root.path}/.bullseyeignore').writeAsStringSync('lib/b.dart\n');
+    final lines = <String>[];
+    expect(runCli(['findings', '--files', root.path], write: lines.add), 0);
+    expect(lines, ['lib/a.dart']);
+  });
 }
 
 
