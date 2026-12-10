@@ -39,7 +39,7 @@ jobs:
       - name: Analyze and test Flutter projects
         shell: bash
         run: |
-          for project in examples/before examples/after demo; do
+          for project in examples/before examples/after examples/pantry demo; do
             (
               cd "$project"
               flutter pub get
