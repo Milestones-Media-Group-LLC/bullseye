@@ -79,7 +79,7 @@ class FlutterPlugin extends BullseyePlugin {
         LineRule(
           group: _ux_exception_string.category,
           rule: _ux_exception_string.id,
-          pattern: r'''(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
+          pattern: r'''\b(e|err|error|exception)\.toString\(\)|['"]Something went wrong''',
           fix: _ux_exception_string.remediation,
           inStrings: true,
         ),
