@@ -120,4 +120,35 @@ void g() => print('anywhere');
     final hits = mapDirectory(root).graph.hits.where((hit) => hit.rule == 'logic.print');
     expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:6', 'lib/a.dart:7', 'lib/a.dart:8']);
   });
+
+  test('logic.empty_catch and logic.fake_delay skip test paths and require word boundaries', () {
+    const source = '''
+Future<void> poll() async {
+  try {
+    await Future<void>.delayed(Duration.zero);
+  } catch (_) {}
+}
+''';
+    expect(
+      languagePlugin.scan(parseDart('lib/service.dart', source)).map((h) => h.rule).toSet(),
+      {'logic.empty_catch', 'logic.fake_delay'},
+    );
+    for (final testPath in [
+      'test/service_test.dart',
+      'integration_test/flow_test.dart',
+      'apps/rivet_app/test/service_test.dart',
+      'apps/rivet_app/integration_test/flow_test.dart',
+    ]) {
+      expect(
+        languagePlugin.scan(parseDart(testPath, source)).map((h) => h.rule),
+        isEmpty,
+        reason: testPath,
+      );
+    }
+    final nonCatch = parseDart('lib/helper.dart', 'void uncatch(int _) {}\n');
+    expect(
+      languagePlugin.scan(nonCatch).map((h) => h.rule),
+      isNot(contains('logic.empty_catch')),
+    );
+  });
 }
