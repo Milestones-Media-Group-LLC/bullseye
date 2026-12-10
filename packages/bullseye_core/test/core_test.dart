@@ -86,16 +86,35 @@ class _FormState {
     expect(lines, [2, 3, 4]);
   });
 
-  test('a fake delay is caught with or without type arguments', () {
+  test('a fake delay is a hard-coded wait, with or without type arguments', () {
     final parsed = parseDart('lib/a.dart', '''
-Future<void> a() => Future.delayed(Duration.zero);
-Future<void> b() => Future<void>.delayed(Duration.zero);
-Future<List<int>> c() => Future<List<int>>.delayed(Duration.zero, () => []);
+Future<void> a() => Future.delayed(const Duration(seconds: 2));
+Future<void> b() => Future<void>.delayed(Duration(milliseconds: 800));
+Future<List<int>> c() => Future<List<int>>.delayed(const Duration(seconds: 1), () => []);
+Future<void> yieldTurn() => Future<void>.delayed(Duration.zero);
+Future<void> zero() => Future.delayed(const Duration(seconds: 0));
+Future<void> wait(Duration backoff) => Future<void>.delayed(backoff);
+''');
+    final hits = languagePlugin.scan(parsed).where((hit) => hit.rule == 'logic.fake_delay');
+    expect(hits.map((hit) => hit.line), [1, 2, 3]);
+    expect(hits.every((hit) => hit.confidence == Confidence.syntactic), isTrue);
+  });
+
+  test('logic.empty_catch flags only a catch with no statements', () {
+    final parsed = parseDart('lib/a.dart', '''
+void a() {
+  try { run(); } catch (_) {}
+  try { run(); } catch (e) {
+    // comment only
+  }
+  try { run(); } catch (_) { rethrow; }
+  try { run(); } catch (error, stack) { report(error, stack); }
+}
 ''');
     final lines = languagePlugin.scan(parsed)
-        .where((hit) => hit.rule == 'logic.fake_delay')
+        .where((hit) => hit.rule == 'logic.empty_catch')
         .map((hit) => hit.line);
-    expect(lines, [1, 2, 3]);
+    expect(lines, [2, 3]);
   });
 
   test('the map drops hits the analyzer plugin would ignore, and only those', () {
@@ -125,7 +144,7 @@ void g() => print('anywhere');
     const source = '''
 Future<void> poll() async {
   try {
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(const Duration(seconds: 1));
   } catch (_) {}
 }
 ''';
