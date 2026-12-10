@@ -70,6 +70,18 @@ String formatError(Object error) => error.toString();
         isNot(contains('ux.exception_string')),
       );
     });
+
+    test('does not trigger on identifiers ending in e such as runtimeType.toString()', () {
+      final parsed = parseDart('lib/view.dart', '''
+import 'package:flutter/material.dart';
+
+String describe(Object value) => value.runtimeType.toString();
+''');
+      expect(
+        bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+        isNot(contains('ux.exception_string')),
+      );
+    });
   });
 
   group('ux.screenutil', () {
