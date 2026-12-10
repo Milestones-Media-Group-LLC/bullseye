@@ -58,15 +58,15 @@ class FlutterPlugin extends BullseyePlugin {
         group: _ux_screenutil.category,
         rule: _ux_screenutil.id,
         pattern: hasScreenUtil
-            ? r'flutter_screenutil|ScreenUtilInit|\.w\b|\.sp\b'
-            : r'flutter_screenutil|ScreenUtilInit',
+            ? r'flutter_screenutil|\bScreenUtilInit\b|\.w\b|\.sp\b'
+            : r'flutter_screenutil|\bScreenUtilInit\b',
         fix: _ux_screenutil.remediation,
         inStrings: true,
       ),
       LineRule(
         group: _ux_shrink_wrap.category,
         rule: _ux_shrink_wrap.id,
-        pattern: r'shrinkWrap\s*:\s*true',
+        pattern: r'\bshrinkWrap\s*:\s*true\b',
         fix: _ux_shrink_wrap.remediation,
       ),
       LineRule(
@@ -88,7 +88,7 @@ class FlutterPlugin extends BullseyePlugin {
       LineRule(
         group: _ux_media_query_size.category,
         rule: _ux_media_query_size.id,
-        pattern: r'MediaQuery\.of\([^)]*\)\.size',
+        pattern: r'\bMediaQuery\.of\([^)]*\)\.size\b',
         fix: _ux_media_query_size.remediation,
       ),
       LineRule(
@@ -96,7 +96,7 @@ class FlutterPlugin extends BullseyePlugin {
         rule: _ux_emoji_icon.id,
         // Emoji blocks by code point. The analysis server's plugin runtime
         // rejects \p{Extended_Pictographic}, and ©, ® and ™ stay ordinary text.
-        pattern: r'''Text\(\s*['"][^'"]*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]''',
+        pattern: r'''\bText\(\s*['"][^'"]*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]''',
         unicode: true,
         fix: _ux_emoji_icon.remediation,
         inStrings: true,

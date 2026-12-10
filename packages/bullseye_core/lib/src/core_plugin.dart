@@ -22,6 +22,7 @@ class CorePlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
+    final isTest = _isTestPath(file.path);
     return scanLines(file, [
       LineRule(
         group: _state_flag_soup.category,
@@ -30,26 +31,36 @@ class CorePlugin extends BullseyePlugin {
         pattern: r'\b(?:bool\s+_?(?:is|has)(?:Loading|Error|Busy|Saving|Submitting)\b|var\s+_?(?:is|has)(?:Loading|Error|Busy|Saving|Submitting)\s*=\s*(?:true|false)\b)',
         fix: _state_flag_soup.remediation,
       ),
-      LineRule(
-        group: _logic_empty_catch.category,
-        rule: _logic_empty_catch.id,
-        pattern: r'catch\s*\(\s*_',
-        fix: _logic_empty_catch.remediation,
-      ),
+      if (!isTest)
+        LineRule(
+          group: _logic_empty_catch.category,
+          rule: _logic_empty_catch.id,
+          pattern: r'\bcatch\s*\(\s*_',
+          fix: _logic_empty_catch.remediation,
+        ),
       LineRule(
         group: _logic_print.category,
         rule: _logic_print.id,
         pattern: r'\b(print|debugPrint)\s*\(',
         fix: _logic_print.remediation,
       ),
-      LineRule(
-        group: _logic_fake_delay.category,
-        rule: _logic_fake_delay.id,
-        pattern: r'\bFuture\s*(?:<[^()]*?>)?\s*\.delayed\s*\(',
-        fix: _logic_fake_delay.remediation,
-      ),
+      if (!isTest)
+        LineRule(
+          group: _logic_fake_delay.category,
+          rule: _logic_fake_delay.id,
+          pattern: r'\bFuture\s*(?:<[^()]*?>)?\s*\.delayed\s*\(',
+          fix: _logic_fake_delay.remediation,
+        ),
     ]);
   }
+}
+
+bool _isTestPath(String path) {
+  final normalized = path.replaceAll('\\', '/');
+  return normalized.startsWith('test/') ||
+      normalized.startsWith('integration_test/') ||
+      normalized.contains('/test/') ||
+      normalized.contains('/integration_test/');
 }
 
 const BullseyePlugin languagePlugin = CorePlugin();

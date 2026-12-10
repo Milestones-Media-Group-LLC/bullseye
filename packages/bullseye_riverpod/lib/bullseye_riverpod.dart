@@ -65,7 +65,7 @@ class RiverpodPlugin extends BullseyePlugin {
       LineRule(
         group: _state_riverpod_watch_in_callback.category,
         rule: _state_riverpod_watch_in_callback.id,
-        pattern: r'ref\.watch\([^)]*\).*(onPressed|onTap|onRefresh)|(onPressed|onTap|onRefresh).*ref\.watch\(',
+        pattern: r'\bref\.watch\([^)]*\).*\b(onPressed|onTap|onRefresh)\b|\b(onPressed|onTap|onRefresh)\b.*\bref\.watch\(',
         fix: _state_riverpod_watch_in_callback.remediation,
       ),
       LineRule(
