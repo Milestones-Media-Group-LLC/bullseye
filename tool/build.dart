@@ -19,10 +19,14 @@ Future<void> main() async {
     ['packages/bullseye_mcp/bin/bullseye_mcp.dart', 'build/bullseye-mcp'],
   ];
   for (final target in targets) {
-    final result = await Process.run(dart, ['compile', 'exe', target[0], '-o', target[1]]);
+    // Compile beside the target and rename over it: a running MCP server
+    // holds the old executable open, which blocks writing to it in place.
+    final temporary = '${target[1]}.tmp';
+    final result = await Process.run(dart, ['compile', 'exe', target[0], '-o', temporary]);
     stdout.write(result.stdout);
     stderr.write(result.stderr);
     if (result.exitCode != 0) exit(result.exitCode);
+    File(temporary).renameSync(target[1]);
   }
   stdout.writeln('built build/bullseye and build/bullseye-mcp');
 }
