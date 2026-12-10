@@ -206,7 +206,7 @@ class _SheetState extends ConsumerState<Sheet> {
 }
 ''');
       final hits = bullseyePlugin.scan(parsed).map((hit) => (hit.rule, hit.line)).toSet();
-      expect(hits, containsAll([('logic.await_setstate_without_mounted', 2), ('ux.exception_string', 7)]));
+      expect(hits, containsAll([('logic.await_setstate_without_mounted', 5), ('ux.exception_string', 7)]));
     });
 
     test('a second owner is judged per State class, not per file', () {
@@ -240,6 +240,79 @@ final c = Text('Pantry™');
           .where((hit) => hit.rule == 'ux.emoji_icon')
           .map((hit) => hit.line);
       expect(lines, [2]);
+    });
+  });
+
+  group('syntax rules', () {
+    test('ux.shrink_wrap flags scrollables only, by constructor', () {
+      final parsed = parseDart('lib/list.dart', '''
+import 'package:flutter/material.dart';
+final a = ListView(shrinkWrap: true);
+final b = ListView.builder(shrinkWrap: true, itemBuilder: build);
+final c = MfeColumn(shrinkWrap: true);
+final d = GridView.count(shrinkWrap: false, crossAxisCount: 2);
+''');
+      final lines = bullseyePlugin.scan(parsed)
+          .where((hit) => hit.rule == 'ux.shrink_wrap')
+          .map((hit) => hit.line);
+      expect(lines, [2, 3]);
+    });
+
+    test('ux.exception_string skips exception text shown only in debug builds', () {
+      final parsed = parseDart('lib/fallback.dart', r'''
+import 'package:flutter/material.dart';
+Widget a(Object error) => Text(error.toString());
+Widget b(Object error) => Column(children: [if (kDebugMode) Text(error.toString())]);
+Widget c(Object error) => Text(kDebugMode ? error.toString() : 'Try again.');
+Widget d(Object error) => Text(!kDebugMode ? error.toString() : 'Try again.');
+Widget e(AsyncSnapshot<int> snapshot) => Text(snapshot.error.toString());
+''');
+      final lines = bullseyePlugin.scan(parsed)
+          .where((hit) => hit.rule == 'ux.exception_string')
+          .map((hit) => hit.line);
+      expect(lines, [2, 5, 6]);
+    });
+
+    test('a mounted check after the await clears setState; a sync listener never needs one', () {
+      final parsed = parseDart('lib/form.dart', '''
+import 'package:flutter/material.dart';
+class _FormState extends State<Form> {
+  void _changed() { if (mounted) setState(() {}); }
+  void _listener() => setState(() {});
+  Future<void> save() async {
+    await repo.save();
+    if (!mounted) return;
+    setState(() {});
+  }
+  Future<void> load() async {
+    setState(() {});
+    await repo.load();
+    setState(() {});
+  }
+}
+''');
+      final lines = bullseyePlugin.scan(parsed)
+          .where((hit) => hit.rule == 'logic.await_setstate_without_mounted')
+          .map((hit) => hit.line);
+      expect(lines, [13]);
+    });
+
+    test('state.double_owner needs a real store read, not a name ending in Provider', () {
+      final parsed = parseDart('lib/host.dart', '''
+import 'package:flutter/material.dart';
+class _HostState extends State<Host> {
+  void _changed() => setState(() {});
+  Widget build(BuildContext context) => Text(MicroScopeProvider.of(context).name);
+}
+class _ListState extends State<ItemList> {
+  void _changed() => setState(() {});
+  Widget build(BuildContext context) => Text(Provider.of<Items>(context).name);
+}
+''');
+      final lines = bullseyePlugin.scan(parsed)
+          .where((hit) => hit.rule == 'state.double_owner')
+          .map((hit) => hit.line);
+      expect(lines, [6]);
     });
   });
 }
