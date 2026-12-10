@@ -22,16 +22,31 @@ final class PantryEmpty extends PantryState {
 }
 
 final class PantryReady extends PantryState {
-  const PantryReady({required this.items, this.filter = PantryFilter.all, this.notice});
+  const PantryReady({required this.items, this.filter = PantryFilter.all, this.query = '', this.notice});
 
   final List<PantryItem> items;
   final PantryFilter filter;
 
+  /// Case-insensitive name search, applied after the filter.
+  final String query;
+
   /// A one-line result of the last change that failed, such as a removal.
   final String? notice;
 
+  PantryReady copyWith({List<PantryItem>? items, PantryFilter? filter, String? query, String? notice}) =>
+      PantryReady(
+        items: items ?? this.items,
+        filter: filter ?? this.filter,
+        query: query ?? this.query,
+        notice: notice,
+      );
+
+  PantryItem? byId(String id) => items.where((item) => item.id == id).firstOrNull;
+
   List<PantryItem> visible(DateTime today) {
-    final sorted = [...items]..sort((a, b) => a.expiresOn.compareTo(b.expiresOn));
+    final needle = query.trim().toLowerCase();
+    final sorted = [...items.where((item) => item.name.toLowerCase().contains(needle))]
+      ..sort((a, b) => a.expiresOn.compareTo(b.expiresOn));
     return switch (filter) {
       PantryFilter.all => sorted,
       PantryFilter.expiringSoon => sorted.where((item) {

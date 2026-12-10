@@ -52,6 +52,12 @@ class PantryRepository {
     return item;
   }
 
+  Future<void> update(PantryItem item) async {
+    await _roundTrip();
+    final index = _items.indexWhere((existing) => existing.id == item.id);
+    if (index >= 0) _items[index] = item;
+  }
+
   Future<void> remove(String id) async {
     await _roundTrip();
     _items.removeWhere((item) => item.id == id);
