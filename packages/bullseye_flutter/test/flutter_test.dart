@@ -84,6 +84,23 @@ String describe(Object value) => value.runtimeType.toString();
     });
   });
 
+  test('line rules respect word boundaries', () {
+    final parsed = parseDart('lib/view.dart', '''
+import 'package:flutter/material.dart';
+
+Object f(BuildContext context) {
+  final s = MyMediaQuery.of(context).size;
+  final t = MediaQuery.of(context).sizeOf;
+  final w = myText('🔥');
+  return [s, t, w];
+}
+''');
+    expect(
+      bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+      isNot(anyOf(contains('ux.media_query_size'), contains('ux.emoji_icon'))),
+    );
+  });
+
   group('ux.screenutil', () {
     test('triggers on .w and .sp with Flutter import', () {
       final parsed = parseDart('lib/box.dart', '''
