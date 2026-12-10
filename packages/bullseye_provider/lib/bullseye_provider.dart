@@ -1,5 +1,7 @@
 // ignore_for_file: non_constant_identifier_names
 
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = ProviderPlugin();
@@ -17,6 +19,9 @@ class ProviderPlugin extends BullseyePlugin {
           id: 'provider',
           advice: 'ChangeNotifier holding the sealed union, Consumer view',
         );
+
+  @override
+  Set<String> get packages => const {'provider'};
 
   @override
   String? stackOf(String pubspec) => RegExp(r'^\s+provider\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
@@ -46,16 +51,59 @@ class ProviderPlugin extends BullseyePlugin {
         fix: _state_provider_listen.remediation,
       ),
     ]);
-    if (file.code.contains('notifyListeners(') && RegExp(r'\.(add|remove)\(').hasMatch(file.code)) {
-      hits.add(Hit(
-        group: _state_provider_mutate.category,
-        rule: _state_provider_mutate.id,
-        file: file.path,
-        line: 1,
-        fix: _state_provider_mutate.remediation,
-      ));
+    for (final notifier in file.unit.declarations.whereType<ClassDeclaration>()) {
+      if (notifier.extendsClause?.superclass.name.lexeme != 'ChangeNotifier') continue;
+      hits.addAll(_inPlaceMutations(file, notifier));
     }
     return hits;
+  }
+}
+
+/// Collection methods that change a list, set, or map in place.
+const _mutators = {
+  'add', 'addAll', 'insert', 'insertAll', 'remove', 'removeAt', 'removeLast',
+  'removeWhere', 'retainWhere', 'clear', 'sort', 'putIfAbsent', 'update',
+};
+
+/// In a ChangeNotifier method that calls notifyListeners, a field mutated
+/// in place instead of replaced.
+List<Hit> _inPlaceMutations(ParsedFile file, ClassDeclaration notifier) {
+  final fields = {
+    for (final member in notifier.body.members.whereType<FieldDeclaration>())
+      for (final variable in member.fields.variables) variable.name.lexeme,
+  };
+  final hits = <Hit>[];
+  for (final method in notifier.body.members.whereType<MethodDeclaration>()) {
+    final calls = <MethodInvocation>[];
+    method.body.accept(_Invocations(calls));
+    if (!calls.any((c) => c.methodName.name == 'notifyListeners')) continue;
+    for (final call in calls) {
+      final target = switch (call.target) {
+        SimpleIdentifier(:final name) => name,
+        PropertyAccess(target: ThisExpression(), :final propertyName) => propertyName.name,
+        _ => null,
+      };
+      if (target != null && fields.contains(target) && _mutators.contains(call.methodName.name)) {
+        hits.add(syntaxHit(file, call,
+            group: _state_provider_mutate.category,
+            rule: _state_provider_mutate.id,
+            fix: _state_provider_mutate.remediation,
+            evidence: 'field $target mutated in place before notifyListeners'));
+      }
+    }
+  }
+  return hits;
+}
+
+class _Invocations extends RecursiveAstVisitor<void> {
+  _Invocations(this.calls);
+
+  final List<MethodInvocation> calls;
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    calls.add(node);
+    super.visitMethodInvocation(node);
   }
 }
 
@@ -85,6 +133,6 @@ final _state_provider_mutate = RuleDefinition(
   classification: RuleClassification.probableAntiPattern,
   scope: RuleScope.file,
   defaultSeverity: Severity.warning,
-  requiredCapability: EvidenceCapability.pattern,
+  requiredCapability: EvidenceCapability.syntax,
   remediation: 'Assign a new subtype, then notifyListeners. Mutating a list in place hides illegal states.',
 );

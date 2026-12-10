@@ -8,6 +8,7 @@ environment:
 
 resolution: workspace
 dependencies:
+  analyzer: '>=14.7.0 <15.0.0'
   bullseye_core:
     path: ../bullseye_core
 

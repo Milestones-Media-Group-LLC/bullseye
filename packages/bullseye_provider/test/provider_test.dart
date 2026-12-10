@@ -14,4 +14,27 @@ class AppState extends ChangeNotifier {
     expect(rules, containsAll(['state.app_god', 'state.provider.mutate']));
     expect(bullseyePlugin.ownerOf(parsed.types.single), 'provider');
   });
+
+  test('state.provider.mutate flags a field mutated in place, not one replaced', () {
+    final parsed = parseDart('lib/cart.dart', '''
+class Cart extends ChangeNotifier {
+  List<String> items = [];
+  final _log = <String>[];
+  void add(String item) {
+    items.add(item);
+    notifyListeners();
+  }
+  void replace(String item) {
+    final next = [...items]..add(item);
+    items = next;
+    notifyListeners();
+  }
+  void trace(String line) => _log.add(line);
+}
+''');
+    final lines = bullseyePlugin.scan(parsed)
+        .where((hit) => hit.rule == 'state.provider.mutate')
+        .map((hit) => hit.line);
+    expect(lines, [5]);
+  });
 }
