@@ -20,6 +20,9 @@ class GetxPlugin extends BullseyePlugin {
         );
 
   @override
+  Set<String> get packages => const {'get'};
+
+  @override
   String? stackOf(String pubspec) => RegExp(r'^\s+get\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
 
   @override
