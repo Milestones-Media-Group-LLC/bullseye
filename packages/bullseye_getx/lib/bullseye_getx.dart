@@ -65,7 +65,7 @@ class GetxPlugin extends BullseyePlugin {
       LineRule(
         group: _state_getx_permanent.category,
         rule: _state_getx_permanent.id,
-        pattern: r'permanent\s*:\s*true',
+        pattern: r'\bpermanent\s*:\s*true\b',
         fix: _state_getx_permanent.remediation,
       ),
       LineRule(

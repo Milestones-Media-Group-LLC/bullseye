@@ -19,13 +19,13 @@ class CupertinoPlugin extends BullseyePlugin {
       LineRule(
         group: _ux_cupertino_spinner.category,
         rule: _ux_cupertino_spinner.id,
-        pattern: r'CupertinoActivityIndicator\s*\(',
+        pattern: r'\bCupertinoActivityIndicator\s*\(',
         fix: _ux_cupertino_spinner.remediation,
       ),
       LineRule(
         group: _ux_cupertino_system_color.category,
         rule: _ux_cupertino_system_color.id,
-        pattern: r'CupertinoColors\.system',
+        pattern: r'\bCupertinoColors\.system',
         fix: _ux_cupertino_system_color.remediation,
       ),
     ]);
