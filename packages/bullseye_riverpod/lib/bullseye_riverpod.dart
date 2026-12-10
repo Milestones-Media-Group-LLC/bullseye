@@ -90,7 +90,7 @@ class RiverpodPlugin extends BullseyePlugin {
         break;
       }
     }
-    if (RegExp(r'\bclass\s+App(Notifier|Controller)\b').hasMatch(file.source)) {
+    if (RegExp(r'\bclass\s+App(Notifier|Controller)\b').hasMatch(file.code)) {
       hits.add(Hit(
         group: _state_riverpod_god_notifier.category,
         rule: _state_riverpod_god_notifier.id,
@@ -104,13 +104,13 @@ class RiverpodPlugin extends BullseyePlugin {
 }
 
 String _line(ParsedFile file, int line) {
-  final lines = file.source.split('\n');
+  final lines = file.code.split('\n');
   if (line < 1 || line > lines.length) return '';
   return lines[line - 1];
 }
 
 String _span(ParsedFile file, Span span) {
-  final lines = file.source.split('\n');
+  final lines = file.code.split('\n');
   final end = span.endLine > lines.length ? lines.length : span.endLine;
   return lines.sublist(span.startLine - 1, end).join('\n');
 }

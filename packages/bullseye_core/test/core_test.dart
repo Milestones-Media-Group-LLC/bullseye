@@ -18,6 +18,27 @@ const hidden = "class Fake extends Parent {}";
     expect(rules, contains('state.flag_soup'));
   });
 
+  test('line rules match code, not comments or string contents', () {
+    final parsed = parseDart('lib/a.dart', r'''
+// print('commented out');
+/* outer /* nested */ print('still a comment'); */
+/// Call print(x) to debug.
+const a = 'print(x)';
+const b = r'print(x) \';
+const c = """
+print('multi-line string')
+""";
+void f(Object e) {
+  final d = 'value: ${print(e)}';
+  print(d);
+}
+''');
+    final lines = languagePlugin.scan(parsed)
+        .where((hit) => hit.rule == 'logic.print')
+        .map((hit) => hit.line);
+    expect(lines, [10, 11]);
+  });
+
   test('analyze log collapses to codes', () {
     const raw = '''
 ERROR|COMPILE_TIME_ERROR|UNDEFINED_GETTER|/app/lib/a.dart|10|2|3|The getter x is not defined
