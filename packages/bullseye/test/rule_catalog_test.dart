@@ -49,6 +49,17 @@ const legacyFileIds = <String>[
   'ux.template_font',
 ];
 
+/// Rules evaluated on the syntax tree rather than by pattern.
+const syntaxRuleIds = {
+  'logic.await_setstate_without_mounted',
+  'logic.empty_catch',
+  'logic.fake_delay',
+  'state.double_owner',
+  'state.provider.mutate',
+  'ux.exception_string',
+  'ux.shrink_wrap',
+};
+
 RuleDefinition definition(String id) => RuleDefinition(
   id: id,
   category: 'test',
@@ -70,7 +81,9 @@ void main() {
       expect(registry.require(rule.id), same(rule));
       expect(registry.findDiagnostic(rule.id.replaceAll('.', '_')), same(rule));
       expect(rule.defaultSeverity, Severity.warning);
-      expect(rule.requiredCapability, EvidenceCapability.pattern);
+      expect(rule.requiredCapability,
+          syntaxRuleIds.contains(rule.id) ? EvidenceCapability.syntax : EvidenceCapability.pattern,
+          reason: rule.id);
     }
     expect(registry.findDiagnostic('bullseye'), isNull);
     expect(registry.find('unknown.rule'), isNull);

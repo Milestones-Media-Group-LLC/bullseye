@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'core_plugin.dart';
 import 'model.dart';
+import 'package_deps.dart';
 import 'parse.dart';
 import 'plugin.dart';
 import 'policy.dart';
@@ -91,9 +92,24 @@ ProjectMap mapDirectory(Directory root, {
   }
 
   cache?.retain(parsed.map((file) => file.path).toSet());
+  // Each file belongs to its nearest pubspec, so a workspace member that
+  // depends on provider gets provider rules and its siblings do not.
+  final packages = PackageDependencies(stopAt: root.path);
+  for (final file in parsed) {
+    file.dependencies = packages.forFile('${root.path}/${file.path}');
+  }
+  for (final plugin in active) {
+    if (plugin.packages.isEmpty || stack.contains(plugin.id)) continue;
+    if (parsed.any((file) => file.dependencies?.any(plugin.packages.contains) ?? false)) {
+      stack.add(plugin.id);
+    }
+  }
   final rawHits = <Hit>[
     for (final file in parsed)
-      ...dropIgnored(file, [for (final plugin in active) ...plugin.scan(file)]),
+      ...dropIgnored(file, [
+        for (final plugin in active)
+          if (plugin.appliesTo(file)) ...plugin.scan(file),
+      ]),
     for (final plugin in active) ...plugin.scanWorkspace(root, parsed),
   ];
   final registry = RuleRegistry.fromPlugins(active);
@@ -137,7 +153,7 @@ ProjectMap mapDirectory(Directory root, {
         'line': type.line,
         'modifiers': type.modifiers,
         'methods': type.methods.take(12).toList(),
-        'owner': _typeOwner(type, active),
+        'owner': _typeOwner(type, [for (final plugin in active) if (plugin.appliesTo(file)) plugin]),
       });
       edges.add({'from': fileId, 'to': type.id, 'rel': 'contains'});
       _link(edges, type.id, type.supertype, 'extends');
@@ -401,7 +417,8 @@ String _ownerAdvice(List<String> stack, List<BullseyePlugin> plugins) {
   return 'StatefulWidget owns the union, StatelessWidget draws the switch';
 }
 
-List<String> _owners(ParsedFile file, List<BullseyePlugin> plugins) {
+List<String> _owners(ParsedFile file, List<BullseyePlugin> all) {
+  final plugins = [for (final plugin in all) if (plugin.appliesTo(file)) plugin];
   final found = <String>{};
   for (final type in file.types) {
     final owner = _typeOwner(type, plugins);

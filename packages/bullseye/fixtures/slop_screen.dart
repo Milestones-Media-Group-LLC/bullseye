@@ -44,7 +44,9 @@ class SlopBody extends StatelessWidget {
 
 class SlopState extends State<SlopScreen> {
   Future<void> load() async {
-    await Future.value();
+    try {
+      await Future.value();
+    } catch (_) {}
     setState(() {});
   }
 
