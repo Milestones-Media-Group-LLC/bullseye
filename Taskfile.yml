@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  default:
+    desc: List available bullseye tasks
+    cmds:
+      - task --list
+    silent: true
+
+  bootstrap:
+    desc: Resolve Dart workspace dependencies and bootstrap Melos
+    cmds:
+      - dart pub get
+      - dart run melos bootstrap
+
+  build:
+    desc: Compile the Bullseye CLI and MCP server into build/
+    cmds:
+      - dart run tool/build.dart
+
+  fmt:
+    desc: Verify Dart formatting across packages and tool without modifying files
+    cmds:
+      - dart format --output=none --set-exit-if-changed packages tool
+
+  fmt:fix:
+    desc: Format Dart files across packages and tool in place
+    cmds:
+      - dart format packages tool
+
+  analyze:
+    desc: Run dart analyze across every package in the workspace
+    cmds:
+      - dart run melos run analyze
+
+  test:
+    desc: Run dart test across every package in the workspace
+    cmds:
+      - dart run melos run test
+
+  check:
+    desc: Run read-only quality gate (fmt, analyze, test)
+    cmds:
+      - task: fmt
+      - task: analyze
+      - task: test
