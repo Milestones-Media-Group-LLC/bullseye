@@ -5,8 +5,8 @@
       "args": ["mcp-server"]
     },
     "bullseye": {
-      "command": "dart",
-      "args": ["run", "packages/bullseye_mcp/bin/bullseye_mcp.dart", "--root", "."]
+      "command": "build/bullseye-mcp",
+      "args": ["--root", "."]
     }
   }
 }
