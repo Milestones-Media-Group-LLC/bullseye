@@ -23,6 +23,7 @@ jobs:
       - run: dart run melos run build
       - run: dart run melos run analyze
       - run: dart run melos run test
+      - run: bash tool/check_publishable.sh
 
   flutter-verify:
     runs-on: ubuntu-latest
