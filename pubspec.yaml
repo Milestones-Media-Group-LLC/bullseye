@@ -40,3 +40,6 @@ melos:
     build:
       description: Compile the CLI and the MCP server into build/.
       run: dart run tool/build.dart
+    publish:check:
+      description: Run dart pub publish --dry-run across all publishable packages.
+      run: bash tool/check_publishable.sh
