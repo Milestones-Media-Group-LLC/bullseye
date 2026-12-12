@@ -1,15 +1,15 @@
 name: bullseye_bloc
-description: BLoC and Cubit patterns and anti-patterns for Bullseye.
-publish_to: none
+description: BLoC and Cubit architecture patterns and anti-pattern rules for the Bullseye static analyzer.
 version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/bullseye
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 
 environment:
   sdk: ^3.14.0
 
 resolution: workspace
 dependencies:
-  bullseye_core:
-    path: ../bullseye_core
+  bullseye_core: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.8
