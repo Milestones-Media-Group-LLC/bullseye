@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bullseye_core/bullseye_core.dart';
 import 'package:test/test.dart';
 
@@ -12,10 +14,39 @@ const hidden = "class Fake extends Parent {}";
     expect(parsed.types.single.supertype, 'Parent');
   });
 
+  test('a doc comment does not hide class modifiers', () {
+    final parsed = parseDart('lib/state.dart', '''
+/// Every screen a person can see.
+sealed class PantryState {}
+''');
+    expect(parsed.types.single.isSealed, isTrue);
+  });
+
   test('language rules catch flag soup without a state package', () {
     final parsed = parseDart('lib/a.dart', 'class Model { bool isLoading = true; }\n');
     final rules = languagePlugin.scan(parsed).map((hit) => hit.rule);
     expect(rules, contains('state.flag_soup'));
+  });
+
+  test('line rules match code, not comments or string contents', () {
+    final parsed = parseDart('lib/a.dart', r'''
+// print('commented out');
+/* outer /* nested */ print('still a comment'); */
+/// Call print(x) to debug.
+const a = 'print(x)';
+const b = r'print(x) \';
+const c = """
+print('multi-line string')
+""";
+void f(Object e) {
+  final d = 'value: ${print(e)}';
+  print(d);
+}
+''');
+    final lines = languagePlugin.scan(parsed)
+        .where((hit) => hit.rule == 'logic.print')
+        .map((hit) => hit.line);
+    expect(lines, [10, 11]);
   });
 
   test('analyze log collapses to codes', () {
@@ -38,5 +69,55 @@ INFO|LINT|PREFER_CONST_CONSTRUCTORS|/app/lib/b.dart|3|1|8|Use const
     final summary = summarizeTests(raw);
     expect(summary, contains('bad'));
     expect(summary, isNot(contains('\nok')));
+  });
+
+  test('flag soup includes private and inferred flags', () {
+    final parsed = parseDart('lib/a.dart', '''
+class _FormState {
+  bool _isSaving = false;
+  var _isLoading = true;
+  late bool hasError;
+  bool loaded = false;
+}
+''');
+    final lines = languagePlugin.scan(parsed)
+        .where((hit) => hit.rule == 'state.flag_soup')
+        .map((hit) => hit.line);
+    expect(lines, [2, 3, 4]);
+  });
+
+  test('a fake delay is caught with or without type arguments', () {
+    final parsed = parseDart('lib/a.dart', '''
+Future<void> a() => Future.delayed(Duration.zero);
+Future<void> b() => Future<void>.delayed(Duration.zero);
+Future<List<int>> c() => Future<List<int>>.delayed(Duration.zero, () => []);
+''');
+    final lines = languagePlugin.scan(parsed)
+        .where((hit) => hit.rule == 'logic.fake_delay')
+        .map((hit) => hit.line);
+    expect(lines, [1, 2, 3]);
+  });
+
+  test('the map drops hits the analyzer plugin would ignore, and only those', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-ignore');
+    addTearDown(() => root.deleteSync(recursive: true));
+    Directory('${root.path}/lib').createSync();
+    File('${root.path}/lib/a.dart').writeAsStringSync(r'''
+void f() {
+  // ignore: bullseye_plugin/logic_print
+  print('above');
+  print('trailing'); // ignore: bullseye_plugin/logic_print
+  // ignore: bullseye/logic_print
+  print('wrong prefix');
+  print('// ignore: bullseye_plugin/logic_print');
+  print('plain');
+}
+''');
+    File('${root.path}/lib/b.dart').writeAsStringSync('''
+// ignore_for_file: bullseye_plugin/logic_print
+void g() => print('anywhere');
+''');
+    final hits = mapDirectory(root).graph.hits.where((hit) => hit.rule == 'logic.print');
+    expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:6', 'lib/a.dart:7', 'lib/a.dart:8']);
   });
 }

@@ -17,8 +17,8 @@ class MaterialPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
-    if (!imports(file, 'package:flutter/material.dart')) return const [];
-    return scanLines(file, [
+    if (!importsMaterial(file)) return const [];
+    final hits = scanLines(file, [
       LineRule(
         group: _ux_purple_seed.category,
         rule: _ux_purple_seed.id,
@@ -56,6 +56,14 @@ class MaterialPlugin extends BullseyePlugin {
         fix: _ux_material_card_elevation.remediation,
       ),
     ]);
+    // A spinner replaces the page when it is centered in a region of a screen
+    // that has no app bar. One in a button, or under a kept bar, does not.
+    final keepsBar = file.code.contains('appBar:');
+    final lines = file.code.split('\n');
+    hits.removeWhere((hit) =>
+        hit.rule == _ux_fullscreen_spinner.id &&
+        (keepsBar || !lines.sublist(hit.line < 2 ? 0 : hit.line - 2, hit.line).any((line) => line.contains('Center('))));
+    return hits;
   }
 }
 

@@ -24,7 +24,8 @@ class CorePlugin extends BullseyePlugin {
       LineRule(
         group: _state_flag_soup.category,
         rule: _state_flag_soup.id,
-        pattern: r'\bbool\s+(isLoading|hasError|isError|isBusy)\b',
+        // Public or private, typed or inferred: `bool isLoading`, `var _isSaving = false`.
+        pattern: r'\b(?:bool\s+_?(?:is|has)(?:Loading|Error|Busy|Saving|Submitting)\b|var\s+_?(?:is|has)(?:Loading|Error|Busy|Saving|Submitting)\s*=\s*(?:true|false)\b)',
         fix: _state_flag_soup.remediation,
       ),
       LineRule(
@@ -42,7 +43,7 @@ class CorePlugin extends BullseyePlugin {
       LineRule(
         group: _logic_fake_delay.category,
         rule: _logic_fake_delay.id,
-        pattern: r'\bFuture\.delayed\s*\(',
+        pattern: r'\bFuture\s*(?:<[^()]*?>)?\s*\.delayed\s*\(',
         fix: _logic_fake_delay.remediation,
       ),
     ]);

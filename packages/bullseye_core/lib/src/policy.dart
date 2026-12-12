@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'analysis_contract.dart';
+import 'config_file.dart';
 import 'model.dart';
 import 'rule_registry.dart';
 
@@ -38,19 +38,19 @@ class RulePolicy {
         FileSystemEntityType.directory) {
       throw const FileSystemException('Policy root must be a real directory');
     }
-    return RulePolicy._readDirectory(root);
+    return RulePolicy._readDirectory(root, isRoot: true);
   }
 
-  static RulePolicy _readDirectory(Directory root) {
-    final path = '${root.path}/bullseye.json';
-    final kind = FileSystemEntity.typeSync(path, followLinks: false);
-    if (kind == FileSystemEntityType.notFound) return const RulePolicy();
-    if (kind != FileSystemEntityType.file) {
-      throw const FormatException('bullseye.json must be a regular file');
-    }
-    final decoded = jsonDecode(File(path).readAsStringSync());
-    if (decoded is! Map ||
-        decoded.keys.any((k) => k != 'disabledRules' && k != 'severity')) {
+  /// Workspace-scan keys (`exclude`, `useGitignore`) are read by
+  /// WorkspaceFileFilter and are only valid in the root configuration.
+  static const _scanKeys = {'exclude', 'useGitignore'};
+
+  static RulePolicy _readDirectory(Directory root, {bool isRoot = false}) {
+    final decoded = readConfigMap(root.path);
+    if (decoded == null) return const RulePolicy();
+    if (decoded.keys.any((k) =>
+        k != 'disabledRules' && k != 'severity' &&
+        !(isRoot && _scanKeys.contains(k)))) {
       throw const FormatException('Invalid Bullseye policy');
     }
     final disabled = decoded['disabledRules'] ?? const [];
@@ -150,7 +150,7 @@ final class PolicySnapshot {
     for (final path in requested) {
       _directoryParts(path);
     }
-    final rootPolicy = RulePolicy._readDirectory(canonical);
+    final rootPolicy = RulePolicy._readDirectory(canonical, isRoot: true);
     final directories = <String, RulePolicy>{'': rootPolicy};
     final policies = <String, RulePolicy>{};
     for (final path in requested) {
