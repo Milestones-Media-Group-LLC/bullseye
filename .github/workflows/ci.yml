@@ -9,14 +9,31 @@ on:
 permissions:
   contents: read
 
+env:
+  FLUTTER_VERSION: "3.50.1"
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - id: mint_git_token
+        uses: Milestones-Media-Group-LLC/gitops/actions/mint-sync-token@integration
         with:
-          sdk: stable
+          monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
+          monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
+          repositories: flutter_mfe
+      - name: Configure git auth for private MMG dependencies
+        shell: bash
+        env:
+          TOKEN: ${{ steps.mint_git_token.outputs.token }}
+        run: |
+          echo "::add-mask::$TOKEN"
+          git config --global url."https://x-access-token:${TOKEN}@github.com/Milestones-Media-Group-LLC/".insteadOf "https://github.com/Milestones-Media-Group-LLC/"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
       - run: dart --version
       - run: dart pub get
       - run: dart run melos bootstrap
@@ -28,9 +45,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - id: mint_git_token
+        uses: Milestones-Media-Group-LLC/gitops/actions/mint-sync-token@integration
+        with:
+          monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
+          monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
+          repositories: flutter_mfe
+      - name: Configure git auth for private MMG dependencies
+        shell: bash
+        env:
+          TOKEN: ${{ steps.mint_git_token.outputs.token }}
+        run: |
+          echo "::add-mask::$TOKEN"
+          git config --global url."https://x-access-token:${TOKEN}@github.com/Milestones-Media-Group-LLC/".insteadOf "https://github.com/Milestones-Media-Group-LLC/"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
       - run: flutter --version
       - run: dart --version
       - run: dart pub get
@@ -39,13 +70,20 @@ jobs:
       - name: Analyze and test Flutter projects
         shell: bash
         run: |
-          for project in examples/before examples/after examples/pantry demo; do
+          for project in examples/after examples/pantry demo; do
             (
               cd "$project"
               flutter pub get
-              flutter analyze --no-fatal-warnings --no-fatal-infos
+              flutter analyze --fatal-infos
               if [ -d test ] && find test -name '*_test.dart' -print -quit | grep -q .; then
                 flutter test
               fi
             ) || exit 1
           done
+          (
+            cd examples/before
+            flutter pub get
+            if [ -d test ] && find test -name '*_test.dart' -print -quit | grep -q .; then
+              flutter test
+            fi
+          ) || exit 1

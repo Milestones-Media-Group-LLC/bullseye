@@ -105,26 +105,26 @@ final class Prepared extends BenchmarkState {
 }
 
 final class Running extends BenchmarkState {
-  const Running._(RunProgress progress) : super._(progress);
+  const Running._(super.progress) : super._();
 }
 
 final class PatchReceived extends BenchmarkState {
   final CandidatePatch patch;
-  const PatchReceived._(RunProgress progress, this.patch) : super._(progress);
+  const PatchReceived._(super.progress, this.patch) : super._();
 }
 
 final class Evaluating extends BenchmarkState {
   final CandidatePatch patch;
-  const Evaluating._(RunProgress progress, this.patch) : super._(progress);
+  const Evaluating._(super.progress, this.patch) : super._();
 }
 
 sealed class Terminal extends BenchmarkState {
-  const Terminal._(RunProgress progress) : super._(progress);
+  const Terminal._(super.progress) : super._();
 }
 
 final class Completed extends Terminal {
   final Acceptance acceptance;
-  const Completed._(RunProgress progress, this.acceptance) : super._(progress);
+  const Completed._(super.progress, this.acceptance) : super._();
 }
 
 enum FailureReason {
@@ -140,29 +140,29 @@ enum FailureReason {
 
 final class Failed extends Terminal {
   final FailureReason reason;
-  const Failed._(RunProgress progress, this.reason) : super._(progress);
+  const Failed._(super.progress, this.reason) : super._();
 }
 
 final class TimedOut extends Terminal {
-  const TimedOut._(RunProgress progress) : super._(progress);
+  const TimedOut._(super.progress) : super._();
 }
 
 final class BudgetExceeded extends Terminal {
-  const BudgetExceeded._(RunProgress progress) : super._(progress);
+  const BudgetExceeded._(super.progress) : super._();
 }
 
 enum PatchRejection { forbiddenPath, staleHash, duplicatePath, unsafeEntry, oversized, malformed }
 
 final class InvalidPatch extends Terminal {
   final PatchRejection reason;
-  const InvalidPatch._(RunProgress progress, this.reason) : super._(progress);
+  const InvalidPatch._(super.progress, this.reason) : super._();
 }
 
 enum UnsupportedReason { unenforceableLimits, missingUsage }
 
 final class Unsupported extends Terminal {
   final UnsupportedReason reason;
-  const Unsupported._(RunProgress progress, this.reason) : super._(progress);
+  const Unsupported._(super.progress, this.reason) : super._();
 }
 
 sealed class BenchmarkEvent {

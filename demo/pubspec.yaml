@@ -17,7 +17,11 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  mmg_lints:
+    git:
+      url: https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git
+      ref: 0acfc7c8a9e1a14a8eeda56143c3b4a69313e6bc
+      path: packages/mmg_lints
 
 flutter:
   uses-material-design: true

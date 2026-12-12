@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'dart:io';
 
 import 'package:bullseye_core/bullseye_core.dart';
@@ -45,7 +47,9 @@ Iterable<Directory> _members(Directory root, String melos) sync* {
   for (final glob in globs) {
     final base = glob.split('*').first.replaceAll(RegExp(r'/$'), '');
     if (base.startsWith('/') || base.contains('\\') ||
-        base.split('/').contains('..') || base.contains(':')) continue;
+        base.split('/').contains('..') || base.contains(':')) {
+      continue;
+    }
     var dir = root;
     var safe = true;
     for (final part in base.split('/').where((part) => part.isNotEmpty && part != '.')) {

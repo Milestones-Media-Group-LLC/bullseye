@@ -6,6 +6,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart' show DiagnosticCode, LintCode;
+// ignore: implementation_imports
 import 'package:analyzer/src/workspace/pub.dart';
 import 'package:analyzer/workspace/workspace.dart';
 import 'package:analyzer/source/line_info.dart';

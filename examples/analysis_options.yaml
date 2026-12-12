@@ -1,0 +1,11 @@
+include: package:mmg_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+  errors:
+    deprecated_member_use: ignore
+
+plugins:
+  bullseye_plugin:
+    path: ../packages/bullseye_plugin

@@ -22,7 +22,12 @@ workspace:
   - packages/bullseye_riverpod
 
 dev_dependencies:
-  melos: ^8.0.0
+  melos: ^8.10.2
+  mmg_lints:
+    git:
+      url: https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git
+      ref: 0acfc7c8a9e1a14a8eeda56143c3b4a69313e6bc
+      path: packages/mmg_lints
 
 melos:
   command:
@@ -33,7 +38,7 @@ melos:
   scripts:
     analyze:
       description: Analyze every package.
-      exec: dart analyze
+      exec: dart analyze --fatal-infos
     test:
       description: Test every package.
       exec: dart test

@@ -6,7 +6,7 @@ import 'package:yaml/yaml.dart';
 String generateRegistry(String yamlSource) {
   final parsed = loadYaml(yamlSource);
   if (parsed is! YamlMap || parsed['plugins'] is! YamlList) {
-    throw FormatException('bullseye_plugins.yaml needs a plugins list');
+    throw const FormatException('bullseye_plugins.yaml needs a plugins list');
   }
   final names = [for (final name in parsed['plugins'] as YamlList) name.toString()];
   final buffer = StringBuffer()

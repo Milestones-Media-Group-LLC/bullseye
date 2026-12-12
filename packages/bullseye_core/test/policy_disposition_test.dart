@@ -27,7 +27,7 @@ void main() {
     final definition = registry.require('logic.print');
     final raw = Finding(id: '1', rule: definition, observation: 'print',
         evidence: [const PatternEvidence('print(')]);
-    final policy = RulePolicy(disabled: {'logic.print'},
+    const policy = RulePolicy(disabled: {'logic.print'},
         severity: {'logic.print': Severity.error});
     final decision = policy.evaluateFinding(raw, contextScope: RuleScope.file);
     expect(decision.raw, same(raw));
@@ -38,7 +38,7 @@ void main() {
     expect(projectHits([legacy]), isEmpty);
     expect(raw.rule.defaultSeverity, Severity.warning);
     expect(hit.severity, Severity.warning);
-    final eligible = RulePolicy(severity: {'logic.print': Severity.error});
+    const eligible = RulePolicy(severity: {'logic.print': Severity.error});
     expect(eligible.apply([hit]).single.toJson(),
         {...hit.toJson(), 'severity': 'error'});
   });
