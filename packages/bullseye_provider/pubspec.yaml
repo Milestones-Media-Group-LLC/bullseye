@@ -1,16 +1,15 @@
 name: bullseye_provider
-description: Provider and ChangeNotifier patterns and anti-patterns for Bullseye.
-publish_to: none
+description: Provider and ChangeNotifier state management anti-pattern rules for the Bullseye static analyzer.
 version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/bullseye
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 
 environment:
   sdk: ^3.14.0
 
 resolution: workspace
 dependencies:
-  analyzer: '>=14.7.0 <15.0.0'
-  bullseye_core:
-    path: ../bullseye_core
+  bullseye_core: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.8
