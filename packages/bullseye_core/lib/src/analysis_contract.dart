@@ -98,11 +98,11 @@ final class SyntaxEvidence extends Evidence {
 
 /// Identity must come from an actual resolved element, not a textual name match.
 final class SemanticEvidence extends Evidence {
-  const SemanticEvidence(String description, {
+  const SemanticEvidence(super.description, {
     required this.libraryUri,
     required this.symbolId,
-    required SourceSpan span,
-  }) : super(description, span: span);
+    required SourceSpan super.span,
+  });
 
   final Uri libraryUri;
   final String symbolId;

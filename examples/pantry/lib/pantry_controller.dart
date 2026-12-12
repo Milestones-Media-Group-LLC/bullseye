@@ -33,11 +33,11 @@ class PantryController extends Notifier<PantryState> {
   }
 
   void setFilter(PantryFilter filter) {
-    if (state case PantryReady current) state = current.copyWith(filter: filter);
+    if (state case final PantryReady current) state = current.copyWith(filter: filter);
   }
 
   void setQuery(String query) {
-    if (state case PantryReady current) state = current.copyWith(query: query);
+    if (state case final PantryReady current) state = current.copyWith(query: query);
   }
 
   /// Applies the new quantity at once and puts the old one back if saving fails.

@@ -79,7 +79,7 @@ ProjectMap mapDirectory(Directory root, {
   final pubspecText = FileSystemEntity.typeSync(pubspec.path, followLinks: false) == FileSystemEntityType.file ? pubspec.readAsStringSync() : '';
   final packageName = _pubspecName(pubspecText);
   final active = [languagePlugin, ...plugins.where((plugin) => plugin.id != languagePlugin.id)];
-  final stack = [for (final plugin in active) if (plugin.stackOf(pubspecText) case final id?) id];
+  final stack = [for (final plugin in active) ?plugin.stackOf(pubspecText)];
   final files = _dartFiles(root, WorkspaceFileFilter.load(root));
   final parsed = <ParsedFile>[];
   var sourceLines = 0;
@@ -354,7 +354,7 @@ String queryGraph(Graph graph, String term) {
   for (final node in nodes) {
     final id = node['id']! as String;
     buffer.writeln('${node['name']} [${node['kind']}] ${node['file'] ?? node['name']}:${node['line']}');
-    if (node['modifiers'] case final List mods when mods.isNotEmpty) {
+    if (node['modifiers'] case final List<dynamic> mods when mods.isNotEmpty) {
       buffer.writeln('  mods: ${mods.join(' ')}');
     }
     if (node['owner'] case final String owner when owner.isNotEmpty) {

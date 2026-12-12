@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = FlutterPlugin();
