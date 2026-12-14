@@ -25,7 +25,7 @@ dev_dependencies:
   melos: ^8.10.2
   mmg_lints:
     git:
-      url: https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git
+      url: https://github.com/Milestones-Media-Group-LLC/facetd.git
       ref: c35e54070f459a7b484749d1613b42dcfbde074a
       path: packages/mmg_lints
 
