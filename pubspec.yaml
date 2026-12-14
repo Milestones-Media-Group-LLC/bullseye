@@ -26,7 +26,7 @@ dev_dependencies:
   mmg_lints:
     git:
       url: https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git
-      ref: 0acfc7c8a9e1a14a8eeda56143c3b4a69313e6bc
+      ref: c35e54070f459a7b484749d1613b42dcfbde074a
       path: packages/mmg_lints
 
 melos:

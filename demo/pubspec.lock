@@ -247,8 +247,8 @@ packages:
     dependency: "direct dev"
     description:
       path: "packages/mmg_lints"
-      ref: "0acfc7c8a9e1a14a8eeda56143c3b4a69313e6bc"
-      resolved-ref: "0acfc7c8a9e1a14a8eeda56143c3b4a69313e6bc"
+      ref: c35e54070f459a7b484749d1613b42dcfbde074a
+      resolved-ref: c35e54070f459a7b484749d1613b42dcfbde074a
       url: "https://github.com/Milestones-Media-Group-LLC/flutter_mfe.git"
     source: git
     version: "0.1.0"
