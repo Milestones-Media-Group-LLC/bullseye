@@ -44,7 +44,7 @@ Put `$HOME/.pub-cache/bin` on `PATH`.
 
 ## Local development
 
-- Real pub deps (`flutter_mfe`, ...): gitignored `pubspec_overrides.yaml` with
+- Real pub deps (`facetd`, ...): gitignored `pubspec_overrides.yaml` with
   `path:` entries to sibling checkouts.
 - Plugin: `analysis_options.yaml` cannot be overridden by pub; temporarily switch
   the entry to `path: ../bullseye/packages/bullseye_plugin` and do not commit it.

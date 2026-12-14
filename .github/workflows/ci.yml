@@ -22,7 +22,7 @@ jobs:
         with:
           monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
           monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
-          repositories: flutter_mfe
+          repositories: facetd
       - name: Configure git auth for private MMG dependencies
         shell: bash
         env:
@@ -51,7 +51,7 @@ jobs:
         with:
           monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
           monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
-          repositories: flutter_mfe
+          repositories: facetd
       - name: Configure git auth for private MMG dependencies
         shell: bash
         env:

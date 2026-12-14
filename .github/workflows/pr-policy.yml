@@ -3,12 +3,12 @@
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: pr-policy.yml
 # fleet-gitops-version: v0.1.0-rc.7
-# fleet-sha256: 87926871748e874e417e118134ab0001df4e4c7ea799df9fdbc9532af293744c
+# fleet-sha256: b011ffd6a1c4e4fe971d907c367fa149b92c994474e99d1ae9c534868cf90101
 name: "PR Branch Promotion Policy"
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     branches: [integration, main]
 
 concurrency:
