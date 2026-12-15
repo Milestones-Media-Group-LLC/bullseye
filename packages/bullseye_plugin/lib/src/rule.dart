@@ -9,7 +9,6 @@ import 'package:analyzer/error/error.dart' show DiagnosticCode, LintCode;
 // ignore: implementation_imports
 import 'package:analyzer/src/workspace/pub.dart';
 import 'package:analyzer/workspace/workspace.dart';
-import 'package:analyzer/source/line_info.dart';
 
 import 'findings.dart';
 
@@ -104,20 +103,25 @@ class _PolicyVisitor extends SimpleAstVisitor<void> {
   }
 }
 
+final _reports = Expando<NativeFileReport>('bullseyeReport');
+
 NativeFileReport? _reportFor(RuleContext context) {
   final unit = context.currentUnit;
   if (unit == null) return null;
+  final cached = _reports[unit.unit];
+  if (cached != null) return cached;
   final filePath = unit.file.path;
   final root = trustedPolicyRoot(context.package);
-  final lineInfo = LineInfo.fromContent(unit.content);
-  return nativeReport(
+  final report = nativeReport(
     filePath,
     unit.content,
     root: root == null ? null : Directory(root),
     relativePath: root == null ? null : relativeToRoot(root, filePath),
     unit: unit.unit,
-    lineInfo: lineInfo,
+    lineInfo: unit.unit.lineInfo,
   );
+  _reports[unit.unit] = report;
+  return report;
 }
 
 /// The analyzer's pub workspace root when it contains the package.
