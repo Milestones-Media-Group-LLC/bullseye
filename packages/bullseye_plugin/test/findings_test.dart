@@ -1,6 +1,17 @@
 import 'dart:io';
 
+import 'package:analyzer/analysis_rule/analysis_rule.dart';
+import 'package:analyzer/analysis_rule/rule_context.dart';
+import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/error/error.dart' show DiagnosticSeverity;
+import 'package:analyzer/error/listener.dart';
+import 'package:analyzer/file_system/file_system.dart' show Folder;
+import 'package:analyzer/file_system/physical_file_system.dart';
+import 'package:analyzer/source/file_source.dart';
+import 'package:analyzer/workspace/workspace.dart';
 import 'package:bullseye/bullseye.dart';
 import 'package:bullseye_plugin/src/findings.dart';
 import 'package:bullseye_plugin/src/rule.dart';
@@ -340,4 +351,268 @@ void main() {
       root.deleteSync(recursive: true);
     }
   });
+
+  test('multiple visitors on one compilation unit share one native report', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-memo-');
+    try {
+      final lib = Directory('${root.path}/lib')..createSync();
+      const source = 'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
+      final filePath = '${lib.path}/board.dart';
+      File(filePath).writeAsStringSync(source);
+      File('${root.path}/bullseye.yaml').writeAsStringSync(
+        'disabledRules:\n  - state.flag_soup\n',
+      );
+
+      final unit = parseString(content: source).unit;
+      final context = _ruleContextFor(
+        filePath: filePath,
+        content: source,
+        unit: unit,
+        rootPath: root.path,
+      );
+
+      final flagSoup = _runRule(
+        BullseyeRule(codeFor('state.flag_soup')!),
+        context,
+        unit,
+      );
+      expect(flagSoup, isEmpty);
+
+      // Mutate bullseye.yaml after the first visitor cached the report for unit.
+      File('${root.path}/bullseye.yaml').writeAsStringSync(
+        'disabledRules:\n  - logic.print\n',
+      );
+      final printHits = _runRule(
+        BullseyeRule(codeFor('logic.print')!),
+        context,
+        unit,
+      );
+      expect(printHits.map((d) => d.diagnosticCode.lowerCaseName), ['logic_print']);
+
+      // Policy visitor on the same unit reuses the same cached report.
+      File('${root.path}/bullseye.yaml').writeAsStringSync('extra: true\n');
+      final policyHits = _runRule(BullseyePolicyRule(), context, unit);
+      expect(policyHits, isEmpty);
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('a new compilation unit rereads updated bullseye.yaml', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-reload-');
+    try {
+      final lib = Directory('${root.path}/lib')..createSync();
+      const source = 'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
+      final filePath = '${lib.path}/board.dart';
+      File(filePath).writeAsStringSync(source);
+      File('${root.path}/bullseye.yaml').writeAsStringSync(
+        'disabledRules:\n  - state.flag_soup\n',
+      );
+
+      final firstUnit = parseString(content: source).unit;
+      final firstContext = _ruleContextFor(
+        filePath: filePath,
+        content: source,
+        unit: firstUnit,
+        rootPath: root.path,
+      );
+      expect(
+        _runRule(BullseyeRule(codeFor('state.flag_soup')!), firstContext, firstUnit),
+        isEmpty,
+      );
+      expect(
+        _runRule(BullseyeRule(codeFor('logic.print')!), firstContext, firstUnit),
+        hasLength(1),
+      );
+
+      // Update bullseye.yaml and parse a fresh CompilationUnit.
+      File('${root.path}/bullseye.yaml').writeAsStringSync(
+        'disabledRules:\n  - logic.print\n',
+      );
+      final secondUnit = parseString(content: source).unit;
+      final secondContext = _ruleContextFor(
+        filePath: filePath,
+        content: source,
+        unit: secondUnit,
+        rootPath: root.path,
+      );
+      expect(
+        _runRule(BullseyeRule(codeFor('state.flag_soup')!), secondContext, secondUnit)
+            .map((d) => d.diagnosticCode.lowerCaseName),
+        ['state_flag_soup'],
+      );
+      expect(
+        _runRule(BullseyeRule(codeFor('logic.print')!), secondContext, secondUnit),
+        isEmpty,
+      );
+
+      // Invalid policy is picked up on a new CompilationUnit.
+      File('${root.path}/bullseye.yaml').writeAsStringSync('extra: true\n');
+      final thirdUnit = parseString(content: source).unit;
+      final thirdContext = _ruleContextFor(
+        filePath: filePath,
+        content: source,
+        unit: thirdUnit,
+        rootPath: root.path,
+      );
+      expect(
+        _runRule(BullseyePolicyRule(), thirdContext, thirdUnit)
+            .map((d) => d.diagnosticCode.lowerCaseName),
+        ['bullseye_policy'],
+      );
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('unit.unit.lineInfo preserves diagnostic offsets', () {
+    final root = Directory.systemTemp.createTempSync('bullseye-offsets-');
+    try {
+      final lib = Directory('${root.path}/lib')..createSync();
+      const source =
+          '// header\n'
+          '\n'
+          'class Model {\n'
+          '  bool isLoading = true;\n'
+          '}\n'
+          '\n'
+          'void f() {\n'
+          '  print(1);\n'
+          '}\n';
+      final filePath = '${lib.path}/board.dart';
+      File(filePath).writeAsStringSync(source);
+
+      final expected = nativeReport(
+        filePath,
+        source,
+        root: root,
+        relativePath: 'lib/board.dart',
+      );
+      final expectedFlagSoup =
+          expected.findings.singleWhere((f) => f.rule == 'state.flag_soup');
+      final expectedPrint =
+          expected.findings.singleWhere((f) => f.rule == 'logic.print');
+
+      final unit = parseString(content: source).unit;
+      final context = _ruleContextFor(
+        filePath: filePath,
+        content: source,
+        unit: unit,
+        rootPath: root.path,
+      );
+
+      final flagSoup = _runRule(
+        BullseyeRule(codeFor('state.flag_soup')!),
+        context,
+        unit,
+      ).single;
+      expect(flagSoup.offset, expectedFlagSoup.offset);
+      expect(flagSoup.length, expectedFlagSoup.length);
+      expect(
+        source.substring(flagSoup.offset, flagSoup.offset + flagSoup.length),
+        'bool isLoading = true;',
+      );
+
+      final printDiag = _runRule(
+        BullseyeRule(codeFor('logic.print')!),
+        context,
+        unit,
+      ).single;
+      expect(printDiag.offset, expectedPrint.offset);
+      expect(printDiag.length, expectedPrint.length);
+      expect(
+        source.substring(printDiag.offset, printDiag.offset + printDiag.length),
+        'print(1);',
+      );
+    } finally {
+      root.deleteSync(recursive: true);
+    }
+  });
+
+  test('null currentUnit returns without reporting diagnostics', () {
+    final unit = parseString(content: 'void f() { print(1); }\n').unit;
+    final context = _TestRuleContext(currentUnit: null);
+    expect(
+      _runRule(BullseyeRule(codeFor('logic.print')!), context, unit),
+      isEmpty,
+    );
+    expect(_runRule(BullseyePolicyRule(), context, unit), isEmpty);
+  });
+}
+
+class _TestWorkspacePackage implements WorkspacePackage {
+  _TestWorkspacePackage(String rootPath)
+    : root = PhysicalResourceProvider.INSTANCE.getFolder(rootPath);
+
+  @override
+  final Folder root;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestRuleContext implements RuleContext {
+  _TestRuleContext({required this.currentUnit, this.package});
+
+  @override
+  final RuleContextUnit? currentUnit;
+
+  @override
+  final WorkspacePackage? package;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestRegistry implements RuleVisitorRegistry {
+  final visitors = <AstVisitor<dynamic>>[];
+
+  @override
+  void addCompilationUnit(
+    AbstractAnalysisRule rule,
+    AstVisitor<dynamic> visitor,
+  ) {
+    visitors.add(visitor);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+RuleContext _ruleContextFor({
+  required String filePath,
+  required String content,
+  required CompilationUnit unit,
+  required String rootPath,
+}) {
+  final file = PhysicalResourceProvider.INSTANCE.getFile(filePath);
+  final listener = RecordingDiagnosticListener();
+  final reporter = DiagnosticReporter(listener, FileSource(file));
+  return _TestRuleContext(
+    currentUnit: RuleContextUnit(
+      file: file,
+      content: content,
+      diagnosticReporter: reporter,
+      unit: unit,
+    ),
+    package: _TestWorkspacePackage(rootPath),
+  );
+}
+
+List<Diagnostic> _runRule(
+  MultiAnalysisRule rule,
+  RuleContext context,
+  CompilationUnit unit,
+) {
+  final listener = RecordingDiagnosticListener();
+  final file =
+      context.currentUnit?.file ??
+      PhysicalResourceProvider.INSTANCE.getFile('/tmp/null_unit.dart');
+  rule.reporter = DiagnosticReporter(listener, FileSource(file));
+  final registry = _TestRegistry();
+  rule.registerNodeProcessors(registry, context);
+  for (final visitor in registry.visitors) {
+    visitor.visitCompilationUnit(unit);
+  }
+  return listener.diagnostics;
 }
