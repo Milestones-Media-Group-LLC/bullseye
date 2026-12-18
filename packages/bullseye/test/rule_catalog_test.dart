@@ -55,6 +55,7 @@ const syntaxRuleIds = {
   'logic.empty_catch',
   'logic.fake_delay',
   'state.double_owner',
+  'state.flag_soup',
   'state.provider.mutate',
   'ux.exception_string',
   'ux.shrink_wrap',

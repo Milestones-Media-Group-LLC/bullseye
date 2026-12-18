@@ -33,7 +33,7 @@ void main() {
     expect(cache.reused, 0);
     expect(graph.nodes.map((n) => n['name']), containsAll(['Changed', 'Charlie']));
     expect(graph.nodes.map((n) => n['name']), isNot(contains('Bravo')));
-    expect(graph.hits.single.toJson()['confidence'], 'heuristic');
+    expect(graph.hits.single.toJson()['confidence'], 'syntactic');
     File('${root.path}/bullseye.json').writeAsStringSync(
         '{"severity":{"state.flag_soup":"error"}}');
     final changed = mapDirectory(root, cache: cache).graph;

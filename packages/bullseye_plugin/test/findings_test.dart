@@ -33,6 +33,35 @@ void main() {
     expect(codeFor('state.flag_soup')!.severity, DiagnosticSeverity.WARNING);
   });
 
+  test('CLI/core and analyzer plugin report identical AST state.flag_soup findings', () {
+    const source = '''
+class DisplayOutputState extends ChangeNotifier {
+  bool _cleared = false;
+  String? _activeCueId;
+}
+
+class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDialog> {
+  String? _validationError;
+  bool _submitting = false;
+}
+''';
+    final coreHits = languagePlugin
+        .scan(parseDart('lib/state.dart', source))
+        .where((hit) => hit.rule == 'state.flag_soup')
+        .toList();
+    final pluginHits = findingsFor('lib/state.dart', source)
+        .where((hit) => hit.rule == 'state.flag_soup')
+        .toList();
+
+    expect(coreHits, hasLength(2));
+    expect(pluginHits, hasLength(2));
+    expect(coreHits.every((hit) => hit.confidence == Confidence.syntactic), isTrue);
+    expect(
+      pluginHits.map((hit) => parseDart('lib/state.dart', source).lineOf(hit.offset)),
+      coreHits.map((hit) => hit.line),
+    );
+  });
+
   test('a material miss stays quiet until material is imported', () {
     const body =
         'class T { final x = ColorScheme.fromSeed(seedColor: Colors.deepPurple); }\n';

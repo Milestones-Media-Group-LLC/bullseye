@@ -86,6 +86,91 @@ List<AstNode> ownNodes(FunctionBody body) {
   return collector.nodes;
 }
 
+/// A single field variable declared on a [ClassDeclaration].
+class ClassField {
+  const ClassField({
+    required this.declaration,
+    required this.variable,
+  });
+
+  final FieldDeclaration declaration;
+  final VariableDeclaration variable;
+
+  String get name => variable.name.lexeme;
+  TypeAnnotation? get type => declaration.fields.type;
+  bool get isStatic => declaration.isStatic;
+  bool get isConst => declaration.fields.isConst;
+  bool get isFinal => declaration.fields.isFinal;
+  bool get isLate => declaration.fields.isLate;
+  bool get isBoolean => isBooleanField(declaration, variable);
+  bool get isNullable => isNullableType(type);
+  String? get typeName => typeAnnotationName(type);
+}
+
+/// Field variables declared directly on [node].
+///
+/// Static fields are omitted unless [includeStatic] is true.
+List<ClassField> classFields(
+  ClassDeclaration node, {
+  bool includeStatic = false,
+}) => [
+  for (final member in node.body.members)
+    if (member is FieldDeclaration && (includeStatic || !member.isStatic))
+      for (final variable in member.fields.variables)
+        ClassField(declaration: member, variable: variable),
+];
+
+/// Whether [variable] in [declaration] has an explicit `bool` type annotation
+/// or an inferred boolean literal initializer (e.g. `var _loading = false`).
+bool isBooleanField(FieldDeclaration declaration, VariableDeclaration variable) {
+  final type = declaration.fields.type;
+  if (type != null) return typeAnnotationName(type) == 'bool';
+  return variable.initializer is BooleanLiteral;
+}
+
+/// Whether [type] carries a nullable `?` suffix.
+bool isNullableType(TypeAnnotation? type) => type?.question != null;
+
+/// The simple type name of [type] when it is a [NamedType], or null otherwise.
+String? typeAnnotationName(TypeAnnotation? type) =>
+    type is NamedType ? type.name.lexeme : null;
+
+/// The class modifiers declared on [node] (e.g. `sealed`, `final`, `abstract`).
+Set<String> classModifiers(ClassDeclaration node) => {
+  if (node.abstractKeyword != null) 'abstract',
+  if (node.baseKeyword != null) 'base',
+  if (node.finalKeyword != null) 'final',
+  if (node.interfaceKeyword != null) 'interface',
+  if (node.mixinKeyword != null) 'mixin',
+  if (node.sealedKeyword != null) 'sealed',
+};
+
+/// Whether [node] is declared `sealed`.
+bool isSealedClass(ClassDeclaration node) => node.sealedKeyword != null;
+
+/// Names of all `sealed` classes declared in [unit].
+Set<String> sealedTypeNames(CompilationUnit unit) => {
+  for (final declaration in unit.declarations)
+    if (declaration is ClassDeclaration && isSealedClass(declaration))
+      declaration.namePart.typeName.lexeme,
+};
+
+/// Whether [node] directly extends, implements, or mixes in a type in
+/// [sealedNames].
+bool isSealedSubtype(ClassDeclaration node, Set<String> sealedNames) {
+  if (sealedNames.isEmpty) return false;
+  final superclass = superclassName(node);
+  if (superclass != null && sealedNames.contains(superclass)) return true;
+  final interfaces = node.implementsClause?.interfaces ?? const <NamedType>[];
+  if (interfaces.any((type) => sealedNames.contains(type.name.lexeme))) return true;
+  final mixins = node.withClause?.mixinTypes ?? const <NamedType>[];
+  return mixins.any((type) => sealedNames.contains(type.name.lexeme));
+}
+
+/// The simple name of [node]'s superclass, or null if it has no `extends` clause.
+String? superclassName(ClassDeclaration node) =>
+    node.extendsClause?.superclass.name.lexeme;
+
 bool _capitalized(String name) {
   final first = name.startsWith('_') ? (name.length > 1 ? name[1] : '') : name[0];
   return first.isNotEmpty && first.toUpperCase() == first && first.toLowerCase() != first;
