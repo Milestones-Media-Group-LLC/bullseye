@@ -14,7 +14,7 @@ A dart needs a target. An agent needs context. Bullseye gives developers and AI 
 
 [Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Analyzer plugin](#analyzer-plugin) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
 
-[![Dart CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![Dart CI](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml/badge.svg)](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml)
 
 ## Map. Inspect. Verify.
 
