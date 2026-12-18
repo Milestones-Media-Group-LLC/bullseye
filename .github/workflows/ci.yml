@@ -37,10 +37,11 @@ jobs:
       - run: dart --version
       - run: dart pub get
       - run: dart run melos bootstrap
+      - run: dart run tool/sync_version.dart --check
       - run: dart run melos run build
       - run: dart run melos run analyze
       - run: dart run melos run test
-      - run: bash tool/check_publishable.sh
+      - run: dart run melos run publish:check
 
   flutter-verify:
     runs-on: ubuntu-latest
