@@ -1,0 +1,131 @@
+version: 1
+graph_id: bullseye
+path_base: repository_root
+nodes:
+  - id: bullseye
+    path: .
+    files:
+      - Taskfile.yml
+      - pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: demo
+    path: demo
+    files:
+      - demo/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: examples_after
+    path: examples/after
+    files:
+      - examples/after/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: examples_before
+    path: examples/before
+    files:
+      - examples/before/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: examples_pantry
+    path: examples/pantry
+    files:
+      - examples/pantry/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye
+    path: packages/bullseye
+    files:
+      - packages/bullseye/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_bloc
+    path: packages/bullseye_bloc
+    files:
+      - packages/bullseye_bloc/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_builder
+    path: packages/bullseye_builder
+    files:
+      - packages/bullseye_builder/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_core
+    path: packages/bullseye_core
+    files:
+      - packages/bullseye_core/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_cupertino
+    path: packages/bullseye_cupertino
+    files:
+      - packages/bullseye_cupertino/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_flutter
+    path: packages/bullseye_flutter
+    files:
+      - packages/bullseye_flutter/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_getx
+    path: packages/bullseye_getx
+    files:
+      - packages/bullseye_getx/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_material
+    path: packages/bullseye_material
+    files:
+      - packages/bullseye_material/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_mcp
+    path: packages/bullseye_mcp
+    files:
+      - packages/bullseye_mcp/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_melos
+    path: packages/bullseye_melos
+    files:
+      - packages/bullseye_melos/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_plugin
+    path: packages/bullseye_plugin
+    files:
+      - packages/bullseye_plugin/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_provider
+    path: packages/bullseye_provider
+    files:
+      - packages/bullseye_provider/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
+  - id: packages_bullseye_riverpod
+    path: packages/bullseye_riverpod
+    files:
+      - packages/bullseye_riverpod/pubspec.yaml
+    related: []
+    tests: []
+    contracts: []
