@@ -63,7 +63,32 @@ From the Bullseye checkout, point the CLI at your application:
 ./build/bullseye brief /path/to/app
 ./build/bullseye query RouteBoardReady /path/to/app
 ./build/bullseye findings /path/to/app
+./build/bullseye findings --fail-on=warning /path/to/app
+./build/bullseye findings --fail-on=warning --baseline=.bullseye-baseline.json /path/to/app
+./build/bullseye findings --update-baseline=.bullseye-baseline.json /path/to/app
 ```
+
+### CI severity gate and baselines
+
+Without `--fail-on`, `bullseye findings` prints versioned JSON and exits `0` for backward compatibility. In CI, pass `--fail-on=<info|warning|error>` to fail on findings at or above that severity, and optionally `--baseline=<path>` to ratchet existing `(file, rule)` counts while failing on any new hit or count increase:
+
+```sh
+# Enforce zero warnings
+./build/bullseye findings --fail-on=warning .
+
+# Enforce baseline ratchet (fail only on new hits or count increases)
+./build/bullseye findings --fail-on=warning --baseline=.bullseye-baseline.json .
+
+# Refresh committed baseline after burning down warnings
+./build/bullseye findings --update-baseline=.bullseye-baseline.json .
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success (no unbaselined findings at or above `--fail-on`, or `--fail-on` omitted). |
+| `1` | Policy violation (one or more unbaselined findings meet or exceed `--fail-on`; details printed to stderr while stdout stays valid JSON). |
+| `2` | Invalid configuration (`bullseye.json`/`bullseye.yaml`), invalid baseline JSON, or I/O error. |
+| `64` | CLI usage error (unknown option, invalid severity, or missing value). |
 
 The map writes three inspectable artifacts inside the target workspace:
 
