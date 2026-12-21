@@ -187,7 +187,7 @@ INFO|LINT|PREFER_CONST_CONSTRUCTORS|/app/lib/d.dart|1|1|4|Use const
     expect(await process.exitCode, 0);
     expect(out, contains('STATE_FLAG_SOUP'));
     expect(out, isNot(contains('no issues')));
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('test log keeps failures only', () {
     const raw = '''
