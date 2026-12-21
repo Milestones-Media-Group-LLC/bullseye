@@ -2,8 +2,8 @@
 # fleet-manifest: gitops-fleet.yaml
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: merge-queue.yml
-# fleet-gitops-version: v0.1.0-rc.7
-# fleet-sha256: b69e445f621289273e3aa9439098d5f2d790f4d0d8710aa7aa593ef7ba870804
+# fleet-gitops-version: v0.1.0-rc.9
+# fleet-sha256: 8d1fe6afb8aa3bef285c706119d5ac76e4c6f4908060641a14751f5478d52e2b
 name: "MMG Auto-Merge FIFO Queue & Rebaser"
 
 on:
@@ -11,7 +11,7 @@ on:
     types: [created]
   pull_request:
     branches: [integration, main]
-    types: [opened, ready_for_review, reopened, auto_merge_enabled, auto_merge_disabled, closed, labeled]
+    types: [opened, ready_for_review, reopened, synchronize, auto_merge_enabled, auto_merge_disabled, closed, labeled]
   push:
     branches: [integration, main]
   check_suite:
@@ -28,7 +28,7 @@ on:
         default: "integration"
 
 concurrency:
-  group: ${{ github.repository }}-merge-queue
+  group: ${{ github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'ready_for_review' || github.event.action == 'reopened' || github.event.action == 'synchronize') && format('{0}-merge-queue-pr-{1}', github.repository, github.event.pull_request.number) || format('{0}-merge-queue', github.repository) }}
   cancel-in-progress: false
 
 permissions:
@@ -44,16 +44,17 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'push' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'integration' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && (github.event.action == 'opened' || github.event.action == 'ready_for_review' || github.event.action == 'reopened')) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'integration' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository && (github.event.action == 'opened' || github.event.action == 'ready_for_review' || github.event.action == 'reopened' || github.event.action == 'synchronize')) ||
       (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'autorebase') ||
       (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'integration' || github.event.pull_request.base.ref == 'main') && (github.event.action == 'auto_merge_enabled' || github.event.action == 'auto_merge_disabled' || (github.event.action == 'closed' && github.event.pull_request.merged == false))) ||
       (github.event_name == 'check_suite' && (github.event.check_suite.conclusion == 'failure' || github.event.check_suite.conclusion == 'timed_out' || github.event.check_suite.conclusion == 'startup_failure')) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && (contains(github.event.comment.body, '/rebase') || contains(github.event.comment.body, '@mmg-bot rebase')))
-    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-merge-queue.yml@v0.1.0-rc.7
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-merge-queue.yml@v0.1.0-rc.9
     with:
       base_branch: ${{ inputs.base_branch || 'integration' }}
       allowed_base_refs: "integration,main"
       auto_rebase_mode: "all-ready"
       auto_arm_mode: "all-ready"
       pr_number: ${{ inputs.pr_number || '' }}
+      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
     secrets: inherit
