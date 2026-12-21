@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
 
       - id: mint_git_token
-        uses: Milestones-Media-Group-LLC/gitops/actions/mint-sync-token@v0.1.0-rc.7
+        uses: Milestones-Media-Group-LLC/gitops-public/actions/mint-sync-token@main
         with:
           monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
           monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}

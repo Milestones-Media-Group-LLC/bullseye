@@ -26,9 +26,8 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-rc-autotag.yml@v0.1.0-rc.9
+    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-rc-autotag.yml@main
     with:
       mode: "version-file"
       target_sha: ${{ github.event.workflow_run.head_sha || github.sha }}
-      runs_on: '["ubuntu-latest"]'
     secrets: inherit
