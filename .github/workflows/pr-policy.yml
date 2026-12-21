@@ -21,7 +21,5 @@ permissions:
 
 jobs:
   enforce-branch-policy:
-    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-pr-policy.yml@v0.1.0-rc.9
-    with:
-      runs_on: '["ubuntu-latest"]'
+    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-pr-policy.yml@main
     secrets: inherit
