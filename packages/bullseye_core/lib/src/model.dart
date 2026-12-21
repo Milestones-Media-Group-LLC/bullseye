@@ -1,3 +1,8 @@
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/source/line_info.dart';
+
+import 'strip.dart';
+
 class TypeDecl {
   TypeDecl({
     required this.file,
@@ -8,6 +13,7 @@ class TypeDecl {
     required this.mixins,
     required this.interfaces,
     required this.line,
+    required this.endLine,
     required this.methods,
   });
 
@@ -19,6 +25,7 @@ class TypeDecl {
   final List<String> mixins;
   final List<String> interfaces;
   final int line;
+  final int endLine;
   final List<String> methods;
 
   String get id => 't:$file:$name';
@@ -42,6 +49,8 @@ class ParsedFile {
     required this.types,
     required this.buildSpans,
     required this.source,
+    required this.unit,
+    required this.lineInfo,
     this.identifiers = const {},
     this.syntaxErrorCount = 0,
   });
@@ -53,6 +62,23 @@ class ParsedFile {
   final String source;
   final Set<String> identifiers;
   final int syntaxErrorCount;
+
+  /// The syntax tree of [source]. Unresolved: names are not bound to elements.
+  final CompilationUnit unit;
+  final LineInfo lineInfo;
+
+  /// Dependency names from the nearest `pubspec.yaml` (dependencies and
+  /// dev_dependencies), or null when no package context is known.
+  Set<String>? dependencies;
+
+  /// One-based line of [offset] in [source].
+  int lineOf(int offset) => lineInfo.getLocation(offset).lineNumber;
+
+  /// [source] with comments and string contents blanked; rules match code here.
+  late final String code = stripDart(source);
+
+  /// [source] with only comments blanked, for rules about user-visible text.
+  late final String codeAndStrings = stripDart(source, keepStrings: true);
 
   int get lines => '\n'.allMatches(source).length + 1;
 }

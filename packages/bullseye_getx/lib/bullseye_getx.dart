@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = GetxPlugin();
@@ -18,6 +20,9 @@ class GetxPlugin extends BullseyePlugin {
           id: 'getx',
           advice: 'GetxController field plus update(), GetBuilder view',
         );
+
+  @override
+  Set<String> get packages => const {'get'};
 
   @override
   String? stackOf(String pubspec) => RegExp(r'^\s+get\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
@@ -65,7 +70,7 @@ class GetxPlugin extends BullseyePlugin {
       LineRule(
         group: _state_getx_permanent.category,
         rule: _state_getx_permanent.id,
-        pattern: r'permanent\s*:\s*true',
+        pattern: r'\bpermanent\s*:\s*true\b',
         fix: _state_getx_permanent.remediation,
       ),
       LineRule(

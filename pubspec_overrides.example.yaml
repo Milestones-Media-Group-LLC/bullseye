@@ -1,0 +1,8 @@
+# Local development: copy to pubspec_overrides.yaml (gitignored) to use a
+# sibling facetd checkout instead of the pinned git ref in pubspec.yaml.
+# For standalone subprojects (demo/, examples/*/), copy a separate
+# pubspec_overrides.yaml with path: ../../facetd/packages/mmg_lints (demo/) or
+# ../../../facetd/packages/mmg_lints (examples/*/).
+dependency_overrides:
+  mmg_lints:
+    path: ../facetd/packages/mmg_lints

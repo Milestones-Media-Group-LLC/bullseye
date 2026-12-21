@@ -1,17 +1,17 @@
 name: bullseye_plugin
-description: Analysis server plugin. Bullseye findings show up in dart analyze and the Dart MCP.
-publish_to: none
+description: Dart analysis server plugin exposing Bullseye diagnostics inside dart analyze, IDEs, and Dart MCP.
 version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/bullseye
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 
 environment:
   sdk: ^3.14.0
 
 resolution: workspace
 dependencies:
-  analysis_server_plugin: 0.3.26
-  analyzer: 14.7.0
-  bullseye:
-    path: ../bullseye
+  analysis_server_plugin: ^0.3.26
+  analyzer: ^14.7.0
+  bullseye_cli: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.8

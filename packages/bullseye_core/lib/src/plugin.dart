@@ -14,6 +14,18 @@ class BullseyePlugin {
   /// What to tell the agent when this is the only state stack in the pubspec.
   final String advice;
 
+  /// Pubspec dependency names this domain is about, such as `{'provider'}`.
+  /// Empty means the domain applies to every file.
+  Set<String> get packages => const {};
+
+  /// Whether this domain's rules and owner labels apply to [file]: always
+  /// when [packages] is empty or the file's package context is unknown,
+  /// otherwise only when the file's package depends on one of [packages].
+  bool appliesTo(ParsedFile file) {
+    final dependencies = file.dependencies;
+    return packages.isEmpty || dependencies == null || packages.any(dependencies.contains);
+  }
+
   /// Definitions owned by this domain. Legacy external plugins may omit metadata.
   List<RuleDefinition> get ruleDefinitions => const [];
 

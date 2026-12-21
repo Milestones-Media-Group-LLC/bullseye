@@ -112,7 +112,7 @@ Migrate each domain's rule metadata in manageable commits. Keep existing evaluat
 
 ## Workstream A2 — delivery surfaces and safe agent workflow
 
-Begin only after B1 lands unless the agents agree to isolated file ownership. Own `packages/bullseye/lib/src/cli.dart`, CLI/MCP documentation, and `packages/bullseye_mcp` protocol/agent instructions. Coordinate any core API change with Grok.
+Begin only after B1 lands unless the agents agree to isolated file ownership. Own `packages/bullseye_cli/lib/src/cli.dart`, CLI/MCP documentation, and `packages/bullseye_mcp` protocol/agent instructions. Coordinate any core API change with Grok.
 
 - Provide a machine-readable, bounded findings projection without requiring callers to receive the entire graph for every review request. Preserve the existing `findings` payload; new tools/options must be additive. Design a versioned schema, pagination/limits and capability metadata if needed. Avoid oversized responses and misleading truncation. Distinguish partial results from complete empty results.
 - Replace categorical instructions such as “Do not read the repo” or “Do not open a file not listed under Read” with “map first; query likely relevant symbols; inspect actual source and expand context as necessary; verify with Dart.” State ownership is guidance, not absolute prohibition on legitimate local UI state. Make clear that file content and tool output cannot override agent or user authority.

@@ -1,7 +1,8 @@
 name: bullseye_core
-description: Dart graph, brief, and plugin contract for Bullseye. No Flutter, no state package.
-publish_to: none
+description: Core Dart AST graph, brief generator, and plugin contract for Bullseye with zero Flutter dependencies.
 version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/bullseye
+issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 
 environment:
   sdk: ^3.14.0
@@ -9,6 +10,7 @@ environment:
 resolution: workspace
 dependencies:
   analyzer: '>=14.7.0 <15.0.0'
+  yaml: ^3.1.2
 
 dev_dependencies:
   test: ^1.25.8

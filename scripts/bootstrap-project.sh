@@ -69,7 +69,7 @@ if [[ "${1:-}" == '--populate-fields' ]]; then
     primary="$(gh issue view "$number" --repo "$repo" --json labels --jq '.labels[].name | select(startswith("agent:"))')"
     case "$primary" in
       agent:chatgpt) owner_role=ChatGPT;; agent:grok) owner_role=Grok;;
-      agent:antigravity) owner_role=Antigravity;; agent:shared) owner_role=Shared;;
+      agent:agy) owner_role=Antigravity;; agent:shared) owner_role=Shared;;
       agent:maintainer) owner_role=Maintainer;;
       *) echo "Missing or ambiguous agent label on issue #$number" >&2; exit 1;;
     esac

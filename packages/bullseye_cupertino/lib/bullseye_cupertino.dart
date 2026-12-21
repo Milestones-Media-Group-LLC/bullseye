@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = CupertinoPlugin();
@@ -14,23 +16,23 @@ class CupertinoPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
-    if (!imports(file, 'package:flutter/cupertino.dart')) return const [];
+    if (!importsCupertino(file)) return const [];
     final hits = scanLines(file, [
       LineRule(
         group: _ux_cupertino_spinner.category,
         rule: _ux_cupertino_spinner.id,
-        pattern: r'CupertinoActivityIndicator\s*\(',
+        pattern: r'\bCupertinoActivityIndicator\s*\(',
         fix: _ux_cupertino_spinner.remediation,
       ),
       LineRule(
         group: _ux_cupertino_system_color.category,
         rule: _ux_cupertino_system_color.id,
-        pattern: r'CupertinoColors\.system',
+        pattern: r'\bCupertinoColors\.system',
         fix: _ux_cupertino_system_color.remediation,
       ),
     ]);
-    final mixesButtons = file.source.contains('CupertinoButton') &&
-        (file.source.contains('ElevatedButton') || file.source.contains('FilledButton') || file.source.contains('TextButton'));
+    final mixesButtons = file.code.contains('CupertinoButton') &&
+        (file.code.contains('ElevatedButton') || file.code.contains('FilledButton') || file.code.contains('TextButton'));
     if (mixesButtons) {
       hits.add(Hit(
         group: _ux_cupertino_mixed_buttons.category,

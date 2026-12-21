@@ -1,0 +1,26 @@
+name: pantry
+description: A pantry tracker on Flutter 3.50 and Riverpod 3, built with Bullseye in the loop.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  mmg_lints:
+    git:
+      url: https://github.com/Milestones-Media-Group-LLC/facetd.git
+      ref: c35e54070f459a7b484749d1613b42dcfbde074a
+      path: packages/mmg_lints
+
+flutter:
+  uses-material-design: true

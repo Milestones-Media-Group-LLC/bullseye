@@ -8,7 +8,9 @@ void main() {
 }
 
 class RouteBoardApp extends StatelessWidget {
-  const RouteBoardApp({super.key});
+  const RouteBoardApp({this.day, super.key});
+
+  final DateTime? day;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +20,7 @@ class RouteBoardApp extends StatelessWidget {
       darkTheme: _theme(dark: true),
       themeMode: ThemeMode.dark,
       debugShowCheckedModeBanner: false,
-      home: const RouteBoardScreen(),
+      home: RouteBoardScreen(day: day),
     );
   }
 }

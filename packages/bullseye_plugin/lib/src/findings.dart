@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart' show DiagnosticSeverity, LintCode;
 import 'package:analyzer/source/line_info.dart';
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 
 /// One Bullseye hit, located so the analysis server can highlight it.
 class BullseyeDiagnostic {
@@ -40,9 +40,12 @@ List<BullseyeDiagnostic> findingsFor(
   final file = (unit != null && lineInfo != null)
       ? parseFromUnit(path: path, source: source, unit: unit, lineInfo: lineInfo)
       : parseDart(path, source);
+  // Same package scoping as the workspace scan. A fresh lookup each time,
+  // so a pubspec edit takes effect without restarting the analysis server.
+  if (File(path).isAbsolute) file.dependencies = PackageDependencies().forFile(path);
   final hits = <Hit>[
     for (final plugin in [languagePlugin, ...bullseyePlugins])
-      ...plugin.scan(file),
+      if (plugin.appliesTo(file)) ...plugin.scan(file),
   ];
   final lines = source.split('\n');
   return _remember(key, [
@@ -98,7 +101,7 @@ LintCode _code(RuleDefinition rule) => LintCode(
   severity: DiagnosticSeverity.WARNING,
 );
 
-/// File-scoped codes only. `bullseye.json` severity is not copied onto these
+/// File-scoped codes only. `bullseye.yaml` severity is not copied onto these
 /// codes: the analyzer uses the static severity, and `analysis_options.yaml`
 /// is what can raise or hide a code after this plugin reports it.
 List<LintCode> get bullseyeCodes => [
@@ -106,7 +109,7 @@ List<LintCode> get bullseyeCodes => [
     codeFor(rule.id)!,
 ];
 
-/// One explicit failure when `bullseye.json` cannot be applied. Not a domain
+/// One explicit failure when `bullseye.yaml` (or legacy `bullseye.json`) cannot be applied. Not a domain
 /// rule, and not a stand-in for an unknown rule id.
 const policyFailureCode = LintCode(
   'bullseye_policy',
@@ -143,10 +146,19 @@ NativeFileReport nativeReport(
   CompilationUnit? unit,
   LineInfo? lineInfo,
 }) {
-  final known = [
-    for (final finding in findingsFor(path, source, unit: unit, lineInfo: lineInfo))
-      if (codeFor(finding.rule) != null) finding,
-  ];
+  if (root != null && relativePath != null) {
+    // Same file filter as the CLI/MCP workspace scan, so surfaces agree.
+    try {
+      if (!WorkspaceFileFilter.load(root).includesFile(relativePath)) {
+        return const NativeFileReport([], state: NativePolicyState.applied);
+      }
+    } on FormatException catch (error) {
+      return _invalidFilter(path, source, unit, lineInfo, error.message);
+    } on FileSystemException catch (error) {
+      return _invalidFilter(path, source, unit, lineInfo, error.message);
+    }
+  }
+  final known = _known(path, source, unit, lineInfo);
   if (root == null || relativePath == null) {
     return NativeFileReport(
       known,
@@ -156,6 +168,29 @@ NativeFileReport nativeReport(
   }
   return _applyPolicy(known, root, relativePath);
 }
+
+List<BullseyeDiagnostic> _known(
+  String path,
+  String source,
+  CompilationUnit? unit,
+  LineInfo? lineInfo,
+) => [
+  for (final finding in findingsFor(path, source, unit: unit, lineInfo: lineInfo))
+    if (codeFor(finding.rule) != null) finding,
+];
+
+/// An unreadable ignore file keeps the catalog findings and says so.
+NativeFileReport _invalidFilter(
+  String path,
+  String source,
+  CompilationUnit? unit,
+  LineInfo? lineInfo,
+  String message,
+) => NativeFileReport(
+  _known(path, source, unit, lineInfo),
+  state: NativePolicyState.invalid,
+  policyError: message,
+);
 
 NativeFileReport _applyPolicy(
   List<BullseyeDiagnostic> known,

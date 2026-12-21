@@ -18,4 +18,21 @@ class Flags extends Equatable { bool isLoading = false; }
     expect(rules, containsAll(['state.legacy_bloc', 'state.bloc.yield', 'state.bloc_stale_emit', 'state.bloc.equatable_flags']));
     expect(bullseyePlugin.ownerOf(parsed.types.first), 'bloc');
   });
+
+  test('comments neither create nor hide bloc findings', () {
+    final cubit = parseDart('lib/cubit.dart', '''
+class Counter extends Cubit<int> {
+  Future<void> load() async {
+    await Future.value();
+    emit(1); // TODO: return when isClosed
+  }
+}
+''');
+    final notBloc = parseDart('lib/numbers.dart', '''
+/// Unlike a class that extends Bloc, this just yields numbers.
+Iterable<int> numbers() sync* { yield 1; }
+''');
+    expect(bullseyePlugin.scan(cubit).map((hit) => hit.rule), contains('state.bloc_stale_emit'));
+    expect(bullseyePlugin.scan(notBloc), isEmpty);
+  });
 }

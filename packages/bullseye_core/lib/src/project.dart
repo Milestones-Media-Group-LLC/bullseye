@@ -3,14 +3,15 @@ import 'dart:io';
 
 import 'core_plugin.dart';
 import 'model.dart';
+import 'package_deps.dart';
 import 'parse.dart';
 import 'plugin.dart';
 import 'policy.dart';
 import 'rule_registry.dart';
+import 'rules.dart';
+import 'workspace_filter.dart';
 
 const outDirName = '.bullseye';
-
-final _skipDir = {'.dart_tool', 'build', '.bullseye', '.unslop', '.git', 'node_modules', 'vendor'};
 
 final _commonTypes = {
   'Widget',
@@ -79,8 +80,8 @@ ProjectMap mapDirectory(Directory root, {
   final pubspecText = FileSystemEntity.typeSync(pubspec.path, followLinks: false) == FileSystemEntityType.file ? pubspec.readAsStringSync() : '';
   final packageName = _pubspecName(pubspecText);
   final active = [languagePlugin, ...plugins.where((plugin) => plugin.id != languagePlugin.id)];
-  final stack = [for (final plugin in active) if (plugin.stackOf(pubspecText) case final id?) id];
-  final files = _dartFiles(root);
+  final stack = [for (final plugin in active) ?plugin.stackOf(pubspecText)];
+  final files = _dartFiles(root, WorkspaceFileFilter.load(root));
   final parsed = <ParsedFile>[];
   var sourceLines = 0;
   for (final file in files) {
@@ -91,9 +92,24 @@ ProjectMap mapDirectory(Directory root, {
   }
 
   cache?.retain(parsed.map((file) => file.path).toSet());
+  // Each file belongs to its nearest pubspec, so a workspace member that
+  // depends on provider gets provider rules and its siblings do not.
+  final packages = PackageDependencies(stopAt: root.path);
+  for (final file in parsed) {
+    file.dependencies = packages.forFile('${root.path}/${file.path}');
+  }
+  for (final plugin in active) {
+    if (plugin.packages.isEmpty || stack.contains(plugin.id)) continue;
+    if (parsed.any((file) => file.dependencies?.any(plugin.packages.contains) ?? false)) {
+      stack.add(plugin.id);
+    }
+  }
   final rawHits = <Hit>[
     for (final file in parsed)
-      for (final plugin in active) ...plugin.scan(file),
+      ...dropIgnored(file, [
+        for (final plugin in active)
+          if (plugin.appliesTo(file)) ...plugin.scan(file),
+      ]),
     for (final plugin in active) ...plugin.scanWorkspace(root, parsed),
   ];
   final registry = RuleRegistry.fromPlugins(active);
@@ -137,7 +153,7 @@ ProjectMap mapDirectory(Directory root, {
         'line': type.line,
         'modifiers': type.modifiers,
         'methods': type.methods.take(12).toList(),
-        'owner': _typeOwner(type, active),
+        'owner': _typeOwner(type, [for (final plugin in active) if (plugin.appliesTo(file)) plugin]),
       });
       edges.add({'from': fileId, 'to': type.id, 'rel': 'contains'});
       _link(edges, type.id, type.supertype, 'extends');
@@ -354,7 +370,7 @@ String queryGraph(Graph graph, String term) {
   for (final node in nodes) {
     final id = node['id']! as String;
     buffer.writeln('${node['name']} [${node['kind']}] ${node['file'] ?? node['name']}:${node['line']}');
-    if (node['modifiers'] case final List mods when mods.isNotEmpty) {
+    if (node['modifiers'] case final List<dynamic> mods when mods.isNotEmpty) {
       buffer.writeln('  mods: ${mods.join(' ')}');
     }
     if (node['owner'] case final String owner when owner.isNotEmpty) {
@@ -401,7 +417,8 @@ String _ownerAdvice(List<String> stack, List<BullseyePlugin> plugins) {
   return 'StatefulWidget owns the union, StatelessWidget draws the switch';
 }
 
-List<String> _owners(ParsedFile file, List<BullseyePlugin> plugins) {
+List<String> _owners(ParsedFile file, List<BullseyePlugin> all) {
+  final plugins = [for (final plugin in all) if (plugin.appliesTo(file)) plugin];
   final found = <String>{};
   for (final type in file.types) {
     final owner = _typeOwner(type, plugins);
@@ -449,18 +466,19 @@ String? _pubspecName(String pubspec) {
   return match?.group(1);
 }
 
-/// Discovers workspace Dart sources while skipping `_skipDir` (including
-/// `vendor/`) and `*.g.dart` files to match `bullseye_plugin` (trading off
-/// graph/finding visibility into generated `*.g.dart` code to avoid noise).
-List<File> _dartFiles(Directory root) {
+/// Discovers workspace Dart sources through the shared [WorkspaceFileFilter]:
+/// the built-in skips (`.dart_tool`, `vendor/`, ...), `*.g.dart` (trading off
+/// graph/finding visibility into generated code to avoid noise), `.gitignore`,
+/// `.bullseyeignore` and `exclude` globs from `bullseye.yaml`.
+List<File> _dartFiles(Directory root, WorkspaceFileFilter filter) {
   final files = <File>[];
   void walk(Directory dir) {
     for (final entity in dir.listSync(followLinks: false)) {
-      final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
+      final relative = _relative(root, entity);
       if (entity is Directory) {
-        if (_skipDir.contains(name)) continue;
+        if (filter.excludesDirectory(relative)) continue;
         walk(entity);
-      } else if (entity is File && name.endsWith('.dart') && !name.endsWith('.g.dart')) {
+      } else if (entity is File && filter.includesFile(relative)) {
         files.add(entity);
       }
     }
@@ -471,7 +489,7 @@ List<File> _dartFiles(Directory root) {
   return files;
 }
 
-String _relative(Directory root, File file) {
+String _relative(Directory root, FileSystemEntity file) {
   final rootPath = root.absolute.path.endsWith('/') ? root.absolute.path : '${root.absolute.path}/';
   final path = file.absolute.path;
   return path.startsWith(rootPath) ? path.substring(rootPath.length) : path;

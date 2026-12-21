@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = MaterialPlugin();
@@ -17,30 +19,30 @@ class MaterialPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
-    if (!imports(file, 'package:flutter/material.dart')) return const [];
-    return scanLines(file, [
+    if (!importsMaterial(file)) return const [];
+    final hits = scanLines(file, [
       LineRule(
         group: _ux_purple_seed.category,
         rule: _ux_purple_seed.id,
-        pattern: r'Colors\.deepPurple|Colors\.purpleAccent|primarySwatch\s*:\s*Colors\.purple',
+        pattern: r'\bColors\.deepPurple\b|\bColors\.purpleAccent\b|\bprimarySwatch\s*:\s*Colors\.purple\b',
         fix: _ux_purple_seed.remediation,
       ),
       LineRule(
         group: _ux_fullscreen_spinner.category,
         rule: _ux_fullscreen_spinner.id,
-        pattern: r'CircularProgressIndicator\s*\(',
+        pattern: r'\bCircularProgressIndicator\s*\(',
         fix: _ux_fullscreen_spinner.remediation,
       ),
       LineRule(
         group: _ux_heavy_type.category,
         rule: _ux_heavy_type.id,
-        pattern: r'FontWeight\.(bold|w8\d\d|w9\d\d)',
+        pattern: r'\bFontWeight\.(bold|w8\d\d|w9\d\d)\b',
         fix: _ux_heavy_type.remediation,
       ),
       LineRule(
         group: _ux_template_font.category,
         rule: _ux_template_font.id,
-        pattern: r'GoogleFonts\.(poppins|montserrat|plusJakartaSans)',
+        pattern: r'\bGoogleFonts\.(poppins|montserrat|plusJakartaSans)\b',
         fix: _ux_template_font.remediation,
       ),
       LineRule(
@@ -52,10 +54,18 @@ class MaterialPlugin extends BullseyePlugin {
       LineRule(
         group: _ux_material_card_elevation.category,
         rule: _ux_material_card_elevation.id,
-        pattern: r'elevation\s*:\s*(?:[4-9]|\d{2,})',
+        pattern: r'\belevation\s*:\s*(?:[4-9]|\d{2,})\b',
         fix: _ux_material_card_elevation.remediation,
       ),
     ]);
+    // A spinner replaces the page when it is centered in a region of a screen
+    // that has no app bar. One in a button, or under a kept bar, does not.
+    final keepsBar = file.code.contains('appBar:');
+    final lines = file.code.split('\n');
+    hits.removeWhere((hit) =>
+        hit.rule == _ux_fullscreen_spinner.id &&
+        (keepsBar || !lines.sublist(hit.line < 2 ? 0 : hit.line - 2, hit.line).any((line) => line.contains('Center('))));
+    return hits;
   }
 }
 

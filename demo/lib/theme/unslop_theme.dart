@@ -216,7 +216,7 @@ class UnslopTheme {
 
   /// Tonal MD3 riff: full tonal palette but surfaces stay low-chroma.
   static ThemeData _materialTonal(bool dark) {
-    final seed = UnslopColors.accentNatural;
+    const seed = UnslopColors.accentNatural;
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: dark ? Brightness.dark : Brightness.light,

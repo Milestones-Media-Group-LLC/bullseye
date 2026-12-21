@@ -2,12 +2,13 @@ name: bullseye_workspace
 description: Bullseye workspace. The CLI and the MCP server.
 publish_to: none
 version: 0.1.0
+repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 
 environment:
   sdk: ^3.14.0
 
 workspace:
-  - packages/bullseye
+  - packages/bullseye_cli
   - packages/bullseye_bloc
   - packages/bullseye_builder
   - packages/bullseye_core
@@ -22,21 +23,53 @@ workspace:
   - packages/bullseye_riverpod
 
 dev_dependencies:
-  melos: ^8.0.0
+  melos: ^8.10.2
+  mmg_lints:
+    git:
+      url: https://github.com/Milestones-Media-Group-LLC/facetd.git
+      ref: c35e54070f459a7b484749d1613b42dcfbde074a
+      path: packages/mmg_lints
+  yaml: ^3.1.2
 
 melos:
   command:
     bootstrap:
       hooks:
         post: dart run tool/stamp.dart
+    version:
+      # Lockstep Conventional Commits versioning for all 13 publishable
+      # bullseye* packages with a single workspace tag (vX.Y.Z).
+      mode: fixed
+      workspaceTag: true
+      branch: main
+      fetchTags: true
+      updateChangelog: true
+      workspaceChangelog: true
+      linkToCommits: true
+      includeCommitId: true
+      includeScopes: true
+      releaseUrl: true
+      changelogCommitBodies:
+        include: true
+        onlyBreaking: true
+      changelogFormat:
+        includeDate: true
+        groupByType: true
+      hooks:
+        preCommit: dart run tool/sync_version.dart --stage
+    publish:
+      fetchTags: true
 
   scripts:
     analyze:
       description: Analyze every package.
-      exec: dart analyze
+      exec: dart analyze --fatal-infos
     test:
       description: Test every package.
       exec: dart test
     build:
       description: Compile the CLI and the MCP server into build/.
       run: dart run tool/build.dart
+    publish:check:
+      description: Run dart pub publish --dry-run across all publishable packages.
+      run: bash tool/check_publishable.sh

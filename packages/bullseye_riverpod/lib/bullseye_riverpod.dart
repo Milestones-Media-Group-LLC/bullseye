@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:bullseye_core/bullseye_core.dart';
 
 const bullseyePlugin = RiverpodPlugin();
@@ -19,6 +21,9 @@ class RiverpodPlugin extends BullseyePlugin {
           id: 'riverpod',
           advice: 'Notifier of the sealed union, ConsumerWidget view',
         );
+
+  @override
+  Set<String> get packages => const {'riverpod', 'flutter_riverpod', 'hooks_riverpod'};
 
   @override
   String? stackOf(String pubspec) {
@@ -44,11 +49,14 @@ class RiverpodPlugin extends BullseyePlugin {
 
   @override
   List<Hit> scan(ParsedFile file) {
+    // AsyncValue is Riverpod's own union. It is a second state machine only
+    // beside another union: one declared here, or one it wraps.
+    final declaresUnion = file.types.any((type) => type.isSealed);
     final hits = scanLines(file, [
       LineRule(
         group: _state_async_value_and_union.category,
         rule: _state_async_value_and_union.id,
-        pattern: r'\bAsyncValue\s*<',
+        pattern: declaresUnion ? r'\bAsyncValue\s*<' : r'\bAsyncValue\s*<\s*\w*(?:State|Status)\s*>',
         fix: _state_async_value_and_union.remediation,
       ),
       LineRule(
@@ -60,7 +68,7 @@ class RiverpodPlugin extends BullseyePlugin {
       LineRule(
         group: _state_riverpod_watch_in_callback.category,
         rule: _state_riverpod_watch_in_callback.id,
-        pattern: r'ref\.watch\([^)]*\).*(onPressed|onTap|onRefresh)|(onPressed|onTap|onRefresh).*ref\.watch\(',
+        pattern: r'\bref\.watch\([^)]*\).*\b(onPressed|onTap|onRefresh)\b|\b(onPressed|onTap|onRefresh)\b.*\bref\.watch\(',
         fix: _state_riverpod_watch_in_callback.remediation,
       ),
       LineRule(
@@ -90,7 +98,7 @@ class RiverpodPlugin extends BullseyePlugin {
         break;
       }
     }
-    if (RegExp(r'\bclass\s+App(Notifier|Controller)\b').hasMatch(file.source)) {
+    if (RegExp(r'\bclass\s+App(Notifier|Controller)\b').hasMatch(file.code)) {
       hits.add(Hit(
         group: _state_riverpod_god_notifier.category,
         rule: _state_riverpod_god_notifier.id,
@@ -104,13 +112,13 @@ class RiverpodPlugin extends BullseyePlugin {
 }
 
 String _line(ParsedFile file, int line) {
-  final lines = file.source.split('\n');
+  final lines = file.code.split('\n');
   if (line < 1 || line > lines.length) return '';
   return lines[line - 1];
 }
 
 String _span(ParsedFile file, Span span) {
-  final lines = file.source.split('\n');
+  final lines = file.code.split('\n');
   final end = span.endLine > lines.length ? lines.length : span.endLine;
   return lines.sublist(span.startLine - 1, end).join('\n');
 }

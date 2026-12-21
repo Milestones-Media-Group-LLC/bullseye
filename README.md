@@ -14,7 +14,7 @@ A dart needs a target. An agent needs context. Bullseye gives developers and AI 
 
 [Get started](#get-started) · [MCP integration](#connect-an-ai-agent) · [Analyzer plugin](#analyzer-plugin) · [Architecture](#architecture) · [Flutter Unslop](#flutter-unslop)
 
-[![Dart CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![Dart CI](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml/badge.svg)](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml)
 
 ## Map. Inspect. Verify.
 
@@ -38,7 +38,7 @@ Bullseye complements the Dart analyzer and test runner. It does not replace them
 
 | Surface | Best for |
 | --- | --- |
-| [CLI](packages/bullseye) | Local workspace maps, type queries, structured findings and diagnostic summaries. |
+| [CLI](packages/bullseye_cli) | Local workspace maps, type queries, structured findings and diagnostic summaries. |
 | [Bullseye MCP](packages/bullseye_mcp) | Targeted workspace context for AI agents. |
 | [Dart analyzer plugin](packages/bullseye_plugin) | File-level architecture, state, logic and UX warnings in `dart analyze`, supported IDEs and the Dart MCP analyzer. |
 
@@ -63,7 +63,32 @@ From the Bullseye checkout, point the CLI at your application:
 ./build/bullseye brief /path/to/app
 ./build/bullseye query RouteBoardReady /path/to/app
 ./build/bullseye findings /path/to/app
+./build/bullseye findings --fail-on=warning /path/to/app
+./build/bullseye findings --fail-on=warning --baseline=.bullseye-baseline.json /path/to/app
+./build/bullseye findings --update-baseline=.bullseye-baseline.json /path/to/app
 ```
+
+### CI severity gate and baselines
+
+Without `--fail-on`, `bullseye findings` prints versioned JSON and exits `0` for backward compatibility. In CI, pass `--fail-on=<info|warning|error>` to fail on findings at or above that severity, and optionally `--baseline=<path>` to ratchet existing `(file, rule)` counts while failing on any new hit or count increase:
+
+```sh
+# Enforce zero warnings
+./build/bullseye findings --fail-on=warning .
+
+# Enforce baseline ratchet (fail only on new hits or count increases)
+./build/bullseye findings --fail-on=warning --baseline=.bullseye-baseline.json .
+
+# Refresh committed baseline after burning down warnings
+./build/bullseye findings --update-baseline=.bullseye-baseline.json .
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success (no unbaselined findings at or above `--fail-on`, or `--fail-on` omitted). |
+| `1` | Policy violation (one or more unbaselined findings meet or exceed `--fail-on`; details printed to stderr while stdout stays valid JSON). |
+| `2` | Invalid configuration (`bullseye.json`/`bullseye.yaml`), invalid baseline JSON, or I/O error. |
+| `64` | CLI usage error (unknown option, invalid severity, or missing value). |
 
 The map writes three inspectable artifacts inside the target workspace:
 
@@ -130,7 +155,7 @@ plugins:
     path: /absolute/path/to/bullseye/packages/bullseye_plugin
 ```
 
-Restart the analysis server. A warning is reported as `bullseye/<rule>`, with dots in the rule id turned into underscores (`state.flag_soup` becomes `bullseye/state_flag_soup`). Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
+Restart the analysis server. A warning's code is the rule id with dots turned into underscores (`state.flag_soup` becomes `state_flag_soup`). Silence an accepted finding with `// ignore: bullseye_plugin/state_flag_soup`; the CLI and MCP honor the same comment. Once those warnings are in the Dart server's result, do not ask Bullseye to find them again.
 
 Workspace checks need every member pubspec. `melos.flutter_import_in_dart_package` stays on `bullseye_map`. It is not an analyzer diagnostic. The current plugin emits warnings and does not apply the workspace's `bullseye.json` severity or disabled-rule configuration; that policy applies to the workspace scan. See the [analyzer plugin guide](packages/bullseye_plugin/README.md) for setup and limits.
 
@@ -141,16 +166,29 @@ Bullseye is informed by **State Driven Design**: make state explicit, identify t
 
 The state-management domains help identify common patterns and anti-patterns across the project's existing stack. They are not proof that transitions are valid or that an application has a single correct architecture.
 
-Customize rule reporting with `bullseye.json` in the target workspace:
+Customize rule reporting and file selection with `bullseye.yaml` in the target workspace:
 
-```json
-{
-  "disabledRules": ["state.future_builder"],
-  "severity": {
-    "state.double_owner": "error"
-  }
-}
+```yaml
+disabledRules:
+  - state.future_builder
+severity:
+  state.double_owner: error
+exclude:            # gitignore-style patterns, root config only
+  - "**/legacy_*.dart"
+  - "!lib/legacy_keep.dart"
+useGitignore: true  # default; honors the root .gitignore
 ```
+
+`bullseye.json` (same keys) is still read as a deprecated fallback. Having both in one directory is an error. Unknown keys, malformed values and links are rejected rather than ignored.
+
+**Which files are analyzed** (one shared filter for CLI, MCP and the analyzer plugin; later layers can negate earlier ones with `!`):
+
+1. Fixed floor, not overridable: `.dart_tool`, `build`, `.bullseye`, `.unslop`, `.git`, `node_modules`, `vendor` directories, non-`.dart` files and `*.g.dart`.
+2. Root `.gitignore` (unless `useGitignore: false`).
+3. Root `.bullseyeignore` (gitignore syntax).
+4. `exclude` patterns from the root `bullseye.yaml`.
+
+Limits: only root-level ignore files and `exclude`/`useGitignore` are read (nested `bullseye.yaml` files may set rules only). As in git, a `!` pattern cannot re-include a file inside an excluded directory. Patterns are bounded (1,024 characters, 10,000 patterns, 1 MiB per file); `..` segments, NUL and lone backslashes are errors. Ignore files must be regular files, not symlinks.
 
 For CLI/MCP workspace findings, supported severity values are `info`, `warning`, and `error`. Rules default to warning unless otherwise specified. Severity is reporting metadata, not an automatic failure gate. Analyzer plugin diagnostics are currently warnings independent of this workspace policy.
 
@@ -171,16 +209,16 @@ Bullseye is a Dart pub workspace orchestrated by Melos 8. Its domain plugins con
 | [`bullseye_melos`](packages/bullseye_melos) | Flutter/Dart workspace boundaries. |
 | [`bullseye_plugin`](packages/bullseye_plugin) | Analysis server plugin. The same file-level rules, inside `dart analyze`. |
 | [`bullseye_builder`](packages/bullseye_builder) | Plugin registry generation. |
-| [`bullseye`](packages/bullseye) | CLI and assembled domain registry. |
+| [`bullseye_cli`](packages/bullseye_cli) | CLI and assembled domain registry. |
 | [`bullseye_mcp`](packages/bullseye_mcp) | MCP transport and workspace access. |
 
-To add a domain, add its pubspec dependency and registration entry in [bullseye_plugins.yaml](packages/bullseye/lib/bullseye_plugins.yaml), then regenerate the registry with the build command.
+To add a domain, add its pubspec dependency and registration entry in [bullseye_plugins.yaml](packages/bullseye_cli/lib/bullseye_plugins.yaml), then regenerate the registry with the build command.
 
 ## Analysis guarantees and limits
 
 - The parser uses Dart analyzer syntax trees, but does **not** currently resolve symbols against the target SDK or dependencies. Cross-file name matches and pattern-based findings are heuristic.
-- Workspace scans (`map`, `brief`, `query`, `findings`) skip `.dart_tool`, `build`, `.bullseye`, `.unslop`, `.git`, `node_modules`, and `vendor` directories as well as `*.g.dart` files, matching `bullseye_plugin`'s `*.g.dart` exclusion. This avoids noise from vendored dependencies and codegen output, with the deliberate trade-off that generated `*.g.dart` files are excluded from the graph and findings even when generated code contains architectural issues; audit the generator or source input directly when inspecting codegen output.
-- Flutter UI guards (`logic.await_setstate_without_mounted`, `ux.exception_string`, and `.w`/`.sp` in `ux.screenutil`) gate on `package:flutter/` imports or syntax-level `State`/`StatefulWidget`/`StatelessWidget` supertypes. This suppresses false positives in pure-Dart files, though whole-file checks such as `logic.await_setstate_without_mounted` can still fire if a pure-Dart helper and a `State` class share the same file.
+- Workspace scans (`map`, `brief`, `query`, `findings`) and the analyzer plugin share one file filter: built-in skips (`.dart_tool`, `build`, `.bullseye`, `.unslop`, `.git`, `node_modules`, `vendor`), `*.g.dart`, the root `.gitignore`, `.bullseyeignore` and `exclude` globs from `bullseye.yaml` (see above). Generated `*.g.dart` files are excluded from the graph and findings even when they contain architectural issues; audit the generator or source input directly.
+- Flutter UI guards (`logic.await_setstate_without_mounted`, `ux.exception_string`, and `.w`/`.sp` in `ux.screenutil`) gate on `package:flutter/`, `package:material_ui/`, or `package:cupertino_ui/` imports or syntax-level widget/state supertypes. `logic.await_setstate_without_mounted` and `state.double_owner` are scoped per `State`/`ConsumerState` class body, and `logic.fake_delay`/`logic.empty_catch` skip `test/` and `integration_test/` paths.
 - Queries use current inputs. The MCP process reuses exact-match parsed source; graph projections and findings are rebuilt rather than incrementally persisted.
 - The local server canonicalizes paths, does not traverse directory links, and rejects symlinked output paths. Tool arguments cannot grant additional workspace access. This is not an OS sandbox; isolate untrusted or concurrently modified workspaces at the OS level.
 - Findings are evidence for review, not a guarantee that code is correct or secure. No claim of measured token savings or review accuracy is made.

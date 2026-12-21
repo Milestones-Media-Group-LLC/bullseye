@@ -58,10 +58,11 @@ void main() {
     final outside = File('${sibling.path}/outside.log')..writeAsStringSync('private');
     final source = File('${root.path}/a.dart')..writeAsStringSync('class Original {}');
     final access = WorkspaceAccess([root]);
-    Map call(String name, Map args) => jsonDecode(handleMessage(jsonEncode({
-      'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
-      'params': {'name': name, 'arguments': args},
-    }), access: access)!)['result'] as Map;
+    Map<String, dynamic> call(String name, Map<String, dynamic> args) =>
+        (jsonDecode(handleMessage(jsonEncode({
+          'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+          'params': {'name': name, 'arguments': args},
+        }), access: access)!) as Map<String, dynamic>)['result'] as Map<String, dynamic>;
     expect(call('bullseye_map', {'root': sibling.path})['isError'], true);
     expect(call('bullseye_analyze', {'path': outside.path})['isError'], true);
     expect(call('bullseye_analyze', {})['isError'], true);

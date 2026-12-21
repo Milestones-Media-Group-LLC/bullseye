@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 
 const serverName = 'Bullseye';
 const serverVersion = '0.1.0';
 
 const instructions = 'Register both servers. The official one is `dart mcp-server`. '
     'Use it for the language: analyze_files, fixes, format, symbols, pub, pub.dev, tests, and a running app. '
+    'Give analyze_files absolute file: URIs in paths, or no paths; it reports no errors for relative paths. '
     'When the bullseye analyzer plugin is enabled, those diagnostics already include Bullseye warnings. Do not scan the same files again for the same hits. '
     'Use Bullseye for the screen. Call bullseye_map before you read a Flutter repo. Read the brief. '
     'Call bullseye_query before opening a second file. The brief names the one state owner. Do not ask the Dart server which package owns the screen, and do not add a second one. '
