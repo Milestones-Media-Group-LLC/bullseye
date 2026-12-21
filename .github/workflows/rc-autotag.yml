@@ -2,8 +2,8 @@
 # fleet-manifest: gitops-fleet.yaml
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: rc-autotag.yml
-# fleet-gitops-version: v0.1.0-rc.7
-# fleet-sha256: f6402fabae7fbb7d3a9c9d8b9380a30fcb6ad19a4e889ff52336b573ddc75b9b
+# fleet-gitops-version: v0.1.0-rc.9
+# fleet-sha256: c7db4e735cf83629d760a9ce8565b954478a79c9f5c5de63eecf832d8eabfd33
 name: "Auto-Tag Release Candidates on Main"
 
 on:
@@ -26,8 +26,9 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-rc-autotag.yml@v0.1.0-rc.7
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-rc-autotag.yml@v0.1.0-rc.9
     with:
       mode: "version-file"
       target_sha: ${{ github.event.workflow_run.head_sha || github.sha }}
+      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
     secrets: inherit
