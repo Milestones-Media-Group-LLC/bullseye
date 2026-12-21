@@ -56,5 +56,5 @@ jobs:
       auto_rebase_mode: "all-ready"
       auto_arm_mode: "all-ready"
       pr_number: ${{ inputs.pr_number || '' }}
-      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
+      runs_on: '["ubuntu-latest"]'
     secrets: inherit

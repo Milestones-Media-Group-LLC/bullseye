@@ -34,7 +34,7 @@ env:
 jobs:
   publish:
     name: Publish Bullseye packages to pub.dev
-    runs-on: [self-hosted, linux, x64, gcp-spot]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: pub.dev
     permissions:
