@@ -43,7 +43,7 @@ jobs:
   release:
     name: Melos version and tag
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, gcp-spot]
     timeout-minutes: 20
     permissions:
       contents: write
