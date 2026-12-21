@@ -7,7 +7,7 @@ Future<void> main() async {
   final generated = await Process.run(
     dart,
     ['run', 'build_runner', 'build', '--delete-conflicting-outputs'],
-    workingDirectory: 'packages/bullseye',
+    workingDirectory: 'packages/bullseye_cli',
   );
   stdout.write(generated.stdout);
   stderr.write(generated.stderr);
@@ -15,7 +15,7 @@ Future<void> main() async {
 
   Directory('build').createSync(recursive: true);
   const targets = [
-    ['packages/bullseye/bin/bullseye.dart', 'build/bullseye'],
+    ['packages/bullseye_cli/bin/bullseye.dart', 'build/bullseye'],
     ['packages/bullseye_mcp/bin/bullseye_mcp.dart', 'build/bullseye-mcp'],
   ];
   for (final target in targets) {

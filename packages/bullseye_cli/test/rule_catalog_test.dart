@@ -1,4 +1,4 @@
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 import 'package:test/test.dart';
 
 // Historical native IDs: a compatibility fixture, not a production catalog.

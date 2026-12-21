@@ -7,7 +7,7 @@ The reducer accepts trusted shell events, tracks cumulative observed usage and
 monotonic elapsed time, and emits explicit commands with remaining capacity.
 Terminal states are absorbing. A completed run may have rejected acceptance.
 
-Run from packages/bullseye:
+Run from packages/bullseye_cli:
 
 ```sh
 dart analyze tool/benchmark test/benchmark

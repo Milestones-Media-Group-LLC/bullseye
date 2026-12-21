@@ -38,7 +38,7 @@ Bullseye complements the Dart analyzer and test runner. It does not replace them
 
 | Surface | Best for |
 | --- | --- |
-| [CLI](packages/bullseye) | Local workspace maps, type queries, structured findings and diagnostic summaries. |
+| [CLI](packages/bullseye_cli) | Local workspace maps, type queries, structured findings and diagnostic summaries. |
 | [Bullseye MCP](packages/bullseye_mcp) | Targeted workspace context for AI agents. |
 | [Dart analyzer plugin](packages/bullseye_plugin) | File-level architecture, state, logic and UX warnings in `dart analyze`, supported IDEs and the Dart MCP analyzer. |
 
@@ -209,10 +209,10 @@ Bullseye is a Dart pub workspace orchestrated by Melos 8. Its domain plugins con
 | [`bullseye_melos`](packages/bullseye_melos) | Flutter/Dart workspace boundaries. |
 | [`bullseye_plugin`](packages/bullseye_plugin) | Analysis server plugin. The same file-level rules, inside `dart analyze`. |
 | [`bullseye_builder`](packages/bullseye_builder) | Plugin registry generation. |
-| [`bullseye`](packages/bullseye) | CLI and assembled domain registry. |
+| [`bullseye_cli`](packages/bullseye_cli) | CLI and assembled domain registry. |
 | [`bullseye_mcp`](packages/bullseye_mcp) | MCP transport and workspace access. |
 
-To add a domain, add its pubspec dependency and registration entry in [bullseye_plugins.yaml](packages/bullseye/lib/bullseye_plugins.yaml), then regenerate the registry with the build command.
+To add a domain, add its pubspec dependency and registration entry in [bullseye_plugins.yaml](packages/bullseye_cli/lib/bullseye_plugins.yaml), then regenerate the registry with the build command.
 
 ## Analysis guarantees and limits
 

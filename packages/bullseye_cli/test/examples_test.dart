@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 import 'package:test/test.dart';
 
 void main() {

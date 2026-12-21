@@ -38,10 +38,10 @@ nodes:
     related: []
     tests: []
     contracts: []
-  - id: packages_bullseye
-    path: packages/bullseye
+  - id: packages_bullseye_cli
+    path: packages/bullseye_cli
     files:
-      - packages/bullseye/pubspec.yaml
+      - packages/bullseye_cli/pubspec.yaml
     related: []
     tests: []
     contracts: []

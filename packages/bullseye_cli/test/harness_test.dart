@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 
 void main() {
   test('state-tool rules run only in workspace members that depend on the tool', () {
@@ -224,7 +224,7 @@ INFO|LINT|PREFER_CONST_CONSTRUCTORS|/app/lib/d.dart|1|1|4|Use const
 Directory _bullseyePackage() {
   final here = Directory.current;
   if (File('${here.path}/bin/bullseye.dart').existsSync()) return here;
-  final nested = Directory('${here.path}/packages/bullseye');
+  final nested = Directory('${here.path}/packages/bullseye_cli');
   if (File('${nested.path}/bin/bullseye.dart').existsSync()) return nested;
   throw StateError('bullseye package not found from ${here.path}');
 }
