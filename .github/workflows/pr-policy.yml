@@ -23,5 +23,5 @@ jobs:
   enforce-branch-policy:
     uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-pr-policy.yml@v0.1.0-rc.9
     with:
-      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
+      runs_on: '["ubuntu-latest"]'
     secrets: inherit
