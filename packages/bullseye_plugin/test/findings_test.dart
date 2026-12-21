@@ -12,7 +12,7 @@ import 'package:analyzer/file_system/file_system.dart' show Folder;
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:analyzer/source/file_source.dart';
 import 'package:analyzer/workspace/workspace.dart';
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 import 'package:bullseye_plugin/src/findings.dart';
 import 'package:bullseye_plugin/src/rule.dart';
 import 'package:test/test.dart';

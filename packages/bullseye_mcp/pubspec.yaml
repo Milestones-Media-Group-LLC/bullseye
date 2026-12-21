@@ -9,7 +9,7 @@ environment:
 
 resolution: workspace
 dependencies:
-  bullseye: ^0.1.0
+  bullseye_cli: ^0.1.0
 
 dev_dependencies:
   test: ^1.25.8

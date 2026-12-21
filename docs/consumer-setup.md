@@ -24,7 +24,7 @@ Bullseye is not a `dev_dependency`: it resolves, but the analyzer does not use i
 ```bash
 dart pub global activate --source git \
   https://github.com/Milestones-Media-Group-LLC/bullseye.git \
-  --git-path packages/bullseye --git-ref <sha>
+  --git-path packages/bullseye_cli --git-ref <sha>
 dart pub global activate --source git \
   https://github.com/Milestones-Media-Group-LLC/bullseye.git \
   --git-path packages/bullseye_mcp --git-ref <sha>
@@ -48,4 +48,4 @@ Put `$HOME/.pub-cache/bin` on `PATH`.
   `path:` entries to sibling checkouts.
 - Plugin: `analysis_options.yaml` cannot be overridden by pub; temporarily switch
   the entry to `path: ../bullseye/packages/bullseye_plugin` and do not commit it.
-- CLI/MCP: `dart pub global activate --source path ../bullseye/packages/bullseye`.
+- CLI/MCP: `dart pub global activate --source path ../bullseye/packages/bullseye_cli`.

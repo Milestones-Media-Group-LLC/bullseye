@@ -36,8 +36,8 @@ The agent does not start by reading the repo.
 From a shell, the same commands are:
 
 ```
-dart run packages/bullseye/bin/bullseye.dart map .
-dart run packages/bullseye/bin/bullseye.dart query RouteBoardState .
+dart run packages/bullseye_cli/bin/bullseye.dart map .
+dart run packages/bullseye_cli/bin/bullseye.dart query RouteBoardState .
 ```
 
 Or, after `dart run tool/build.dart`:
@@ -70,7 +70,7 @@ Core never imports Flutter. Material rules run only on files that import Materia
 | `bullseye` | The CLI. |
 | `bullseye_mcp` | The MCP server. |
 
-`bullseye_builder` turns `packages/bullseye/lib/bullseye_plugins.yaml` into the registry the binary imports. A new domain is a package, a pubspec dependency, and one yaml line. Do not hand-edit `registry.g.dart`. The analyzer plugin reads that same registry.
+`bullseye_builder` turns `packages/bullseye_cli/lib/bullseye_plugins.yaml` into the registry the binary imports. A new domain is a package, a pubspec dependency, and one yaml line. Do not hand-edit `registry.g.dart`. The analyzer plugin reads that same registry.
 
 ## Logs
 

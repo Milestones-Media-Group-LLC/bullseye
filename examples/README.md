@@ -11,7 +11,7 @@ The root [README](../README.md) has the `bullseye map`, `brief`, and `query` out
 
 [Pantry](pantry) is a second app, written by an agent with Bullseye in the loop on Flutter 3.50 and Riverpod 3. It is held to the same standard as the after app: no hits.
 
-Both apps enable `bullseye_plugin`. The Dart CI does not run Flutter. It maps both trees from [`examples_test.dart`](../packages/bullseye/test/examples_test.dart) and requires the before app to hit the rules below and the after app to hit none.
+Both apps enable `bullseye_plugin`. The Dart CI does not run Flutter. It maps both trees from [`examples_test.dart`](../packages/bullseye_cli/test/examples_test.dart) and requires the before app to hit the rules below and the after app to hit none.
 
 ## Map them
 

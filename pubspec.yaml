@@ -8,7 +8,7 @@ environment:
   sdk: ^3.14.0
 
 workspace:
-  - packages/bullseye
+  - packages/bullseye_cli
   - packages/bullseye_bloc
   - packages/bullseye_builder
   - packages/bullseye_core

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -240,7 +240,7 @@ void doWork() {}
     final root = makeWorkspace({'lib/a.dart': emptyCatchFile});
     final pkgDir = File('${Directory.current.path}/bin/bullseye.dart').existsSync()
         ? Directory.current.path
-        : '${Directory.current.path}/packages/bullseye';
+        : '${Directory.current.path}/packages/bullseye_cli';
     final builtBin = File('${Directory(pkgDir).parent.parent.path}/build/bullseye');
     final useBuilt = builtBin.existsSync();
 

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart' show DiagnosticSeverity, LintCode;
 import 'package:analyzer/source/line_info.dart';
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 
 /// One Bullseye hit, located so the analysis server can highlight it.
 class BullseyeDiagnostic {

@@ -1,4 +1,4 @@
-name: bullseye
+name: bullseye_cli
 description: Bullseye static analysis CLI binary that assembles domain plugins and checks Dart and Flutter workspaces.
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye

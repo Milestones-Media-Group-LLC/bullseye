@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bullseye/bullseye.dart';
+import 'package:bullseye_cli/bullseye_cli.dart';
 
 void main(List<String> args) {
   exit(runCli(args, stdinText: _stdinText(args)));
