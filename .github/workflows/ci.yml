@@ -14,7 +14,7 @@ env:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, gcp-spot]
     steps:
       - uses: actions/checkout@v4
       - id: mint_git_token
@@ -44,7 +44,7 @@ jobs:
       - run: dart run melos run publish:check
 
   flutter-verify:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, gcp-spot]
     steps:
       - uses: actions/checkout@v4
       - id: mint_git_token
