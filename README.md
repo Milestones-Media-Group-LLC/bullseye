@@ -339,7 +339,7 @@ Those token lines are the tool's own estimate for these files, not a benchmark.
 
 `examples/after` scan is empty: state 0, logic 0, ux 0.
 
-The skill is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), CC BY 4.0. See [NOTICE.md](NOTICE.md) for attribution and changes. This attribution applies to the adapted skill; it does not declare a repository-wide license.
+The skill in [`skills/flutter-unslop`](skills/flutter-unslop) is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [NOTICE.md](NOTICE.md) for attribution and a summary of changes.
 
 ## Development
 
@@ -354,6 +354,14 @@ dart run melos run test
 [GitHub Actions](https://github.com/Milestones-Media-Group-LLC/bullseye/actions/workflows/ci.yml) verifies bootstrap, build, analysis, and tests.
 
 See the [brand guide](docs/brand.md) and [logo and wordmark creative brief](docs/brand/logo-creative-brief.md) for product positioning and identity. The [visual assets](docs/brand/assets) include editable light and dark marks, wordmarks, hero graphics, and avatar artwork.
+
+## License
+
+Bullseye source code and Dart packages are licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Milestones Media Group LLC`).
+
+Third-party and adapted works retain their respective licenses:
+- [`skills/flutter-unslop`](skills/flutter-unslop): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see [NOTICE.md](NOTICE.md)).
+- [`examples/before/assets/fonts`](examples/before/assets/fonts/OFL.txt): Poppins font under [SIL Open Font License 1.1](examples/before/assets/fonts/OFL.txt).
 
 ---
 
