@@ -9,7 +9,7 @@ metadata:
 
 # Unslop Flutter
 
-Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. Keep that credit.
+Adapted from unslop by Damir Sokolovsky (@heydamir) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep that credit.
 
 Agents write the Flutter they were trained on. That corpus is the counter app, StackOverflow constraint hacks, GetX snackbars, `flutter_screenutil` Figma ports, and purple `ColorScheme.fromSeed` dashboards. Beginners ship that. Experienced apps ship a more abstract version of it. The skill exists to refuse both.
 

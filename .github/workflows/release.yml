@@ -205,3 +205,24 @@ jobs:
             --title "${TAG}" \
             --notes-file "$NOTES_FILE" \
             "${extra_flags[@]}"
+
+      - id: mint_gitops_token
+        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        uses: Milestones-Media-Group-LLC/gitops-public/actions/mint-sync-token@main
+        with:
+          monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
+          monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
+          repositories: gitops
+
+      - name: Notify gitops to bump BULLSEYE_REF in ci-flutter
+        if: ${{ !inputs.dry_run && steps.release.outputs.did_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ steps.mint_gitops_token.outputs.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_SHA="$(git rev-parse HEAD)"
+          gh api repos/Milestones-Media-Group-LLC/gitops/dispatches \
+            -f event_type=internal-tool-released \
+            -f "client_payload[tool]=bullseye" \
+            -f "client_payload[ref]=${RELEASE_SHA}"
+          echo "Dispatched internal-tool-released for bullseye (${RELEASE_SHA}) to gitops."
