@@ -1,6 +1,6 @@
 name: bullseye_core
 description: Core Dart AST graph, brief generator, and plugin contract for Bullseye with zero Flutter dependencies.
-version: 0.1.2
+version: 0.1.3
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 

@@ -1,3 +1,7 @@
+## 0.1.3 - 2026-12-22
+
+ - Bump version to keep all packages in the workspace in lockstep.
+
 ## 0.1.2 - 2026-12-22
 
  - Bump version to keep all packages in the workspace in lockstep.

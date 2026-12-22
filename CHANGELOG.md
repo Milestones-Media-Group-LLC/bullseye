@@ -15,6 +15,46 @@ Packages with breaking changes:
 
 Packages with other changes:
 
+ - [`bullseye_core` - `v0.1.3`](#bullseye_core---v013)
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `bullseye_bloc` - `v0.1.3`
+ - `bullseye_builder` - `v0.1.3`
+ - `bullseye_cli` - `v0.1.3`
+ - `bullseye_cupertino` - `v0.1.3`
+ - `bullseye_flutter` - `v0.1.3`
+ - `bullseye_getx` - `v0.1.3`
+ - `bullseye_material` - `v0.1.3`
+ - `bullseye_mcp` - `v0.1.3`
+ - `bullseye_melos` - `v0.1.3`
+ - `bullseye_plugin` - `v0.1.3`
+ - `bullseye_provider` - `v0.1.3`
+ - `bullseye_riverpod` - `v0.1.3`
+
+---
+
+#### `bullseye_core` - `v0.1.3`
+
+##### Bug Fixes
+
+ - **core**: ignore nullable Future handle fields in state.flag_soup. ([cd75c1c5](https://github.com/Milestones-Media-Group-LLC/bullseye/commit/cd75c1c52693f646a9906a54492fb67e740f2fca))
+
+
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
  - [`bullseye_core` - `v0.1.2`](#bullseye_core---v012)
 
 Packages versioned in lockstep only:
