@@ -1,3 +1,9 @@
+## 0.1.1 - 2026-12-22
+
+### Bug Fixes
+
+ - **core**: tighten state.flag_soup to reduce false positives. ([f4ddb3dd](https://github.com/Milestones-Media-Group-LLC/bullseye/commit/f4ddb3dd90abf36c57ff018122769b879cfcd4e3))
+
 ## 0.1.0
 
 - Initial publishable release of `bullseye_core`.

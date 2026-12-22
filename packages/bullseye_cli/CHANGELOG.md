@@ -1,3 +1,7 @@
+## 0.1.1 - 2026-12-22
+
+ - Bump version to keep all packages in the workspace in lockstep.
+
 ## 0.1.0
 
 - Initial publishable release of `bullseye`.

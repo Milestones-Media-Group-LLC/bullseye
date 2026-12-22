@@ -1,6 +1,6 @@
 name: bullseye_riverpod
 description: Riverpod provider and ref lifecycle anti-pattern rules for the Bullseye static analyzer.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
 
@@ -9,7 +9,7 @@ environment:
 
 resolution: workspace
 dependencies:
-  bullseye_core: ^0.1.0
+  bullseye_core: ^0.1.1
 
 dev_dependencies:
   test: ^1.25.8
