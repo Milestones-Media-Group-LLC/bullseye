@@ -210,6 +210,7 @@ const _nonPayloadNullableTypes = {
   'Timer',
   'Ticker',
   'StreamSubscription',
+  'Future',
   'FocusNode',
   'OverlayEntry',
   'Key',
