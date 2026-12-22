@@ -94,9 +94,19 @@ ProjectMap mapDirectory(Directory root, {
   cache?.retain(parsed.map((file) => file.path).toSet());
   // Each file belongs to its nearest pubspec, so a workspace member that
   // depends on provider gets provider rules and its siblings do not.
+  final knownSealedTypes = <String>{
+    for (final file in parsed)
+      if (!file.path.startsWith('test/') &&
+          !file.path.startsWith('integration_test/') &&
+          !file.path.contains('/test/') &&
+          !file.path.contains('/integration_test/'))
+        for (final type in file.types)
+          if (type.isSealed) type.name,
+  };
   final packages = PackageDependencies(stopAt: root.path);
   for (final file in parsed) {
     file.dependencies = packages.forFile('${root.path}/${file.path}');
+    file.knownSealedTypes = knownSealedTypes;
   }
   for (final plugin in active) {
     if (plugin.packages.isEmpty || stack.contains(plugin.id)) continue;

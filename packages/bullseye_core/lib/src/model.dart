@@ -71,6 +71,10 @@ class ParsedFile {
   /// dev_dependencies), or null when no package context is known.
   Set<String>? dependencies;
 
+  /// Sealed class names declared across non-test files in the mapped workspace,
+  /// or null when scanning a single file in isolation.
+  Set<String>? knownSealedTypes;
+
   /// One-based line of [offset] in [source].
   int lineOf(int offset) => lineInfo.getLocation(offset).lineNumber;
 
