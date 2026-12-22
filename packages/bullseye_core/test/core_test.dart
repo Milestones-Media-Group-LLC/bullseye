@@ -351,6 +351,34 @@ class DebouncedHolder {
   Timer? timer;
 }
 
+class MotionBackdropState {
+  Ticker? _ticker;
+  double _phase = 0.35;
+}
+
+class AppSession {
+  final ValueNotifier<ThemeMode> themeMode = ValueNotifier<ThemeMode>(ThemeMode.dark);
+  final String? casDirectoryPath = null;
+}
+
+sealed class VideoSurfacePhase {
+  const VideoSurfacePhase();
+}
+
+final class VideoSurfaceLoading extends VideoSurfacePhase {
+  const VideoSurfaceLoading();
+}
+
+class VideoSurfaceState {
+  VideoSurfacePhase _phase = const VideoSurfaceLoading();
+  bool? _lastAnimate;
+}
+
+class LanDeviceRecord {
+  DeviceMode assignedMode = DeviceMode.dark;
+  WebSocket? socket;
+}
+
 void helper({bool isLoading = false, bool busy = false}) {
   final _submitting = false;
   if (_submitting || isLoading || busy) return;

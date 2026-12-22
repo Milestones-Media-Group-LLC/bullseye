@@ -90,7 +90,7 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
 
     final statusOrModeFields = <ClassField>[
       for (final field in fields)
-        if (_isStatusFlagOrModeField(field)) field,
+        if (_isStatusFlagOrModeField(field, sealedNames)) field,
     ];
     if (statusOrModeFields.isEmpty) return;
 
@@ -204,6 +204,7 @@ final _modeFieldPattern = RegExp(
 
 const _nonPayloadNullableTypes = {
   'Timer',
+  'Ticker',
   'StreamSubscription',
   'FocusNode',
   'OverlayEntry',
@@ -211,6 +212,17 @@ const _nonPayloadNullableTypes = {
   'GlobalKey',
   'VoidCallback',
   'Function',
+  'WebSocket',
+};
+
+const _nonFlagModeTypes = {
+  'double',
+  'int',
+  'num',
+  'String',
+  'Duration',
+  'ThemeMode',
+  'ValueNotifier',
 };
 
 bool _isBooleanPhaseFlag(String name) {
@@ -218,11 +230,16 @@ bool _isBooleanPhaseFlag(String name) {
   return clean.isNotEmpty && _booleanPhaseFlagPattern.hasMatch(clean);
 }
 
-bool _isStatusFlagOrModeField(ClassField field) {
+bool _isStatusFlagOrModeField(ClassField field, Set<String> sealedNames) {
   final clean = field.name.replaceFirst(_leadingUnderscores, '');
   if (clean.isEmpty) return false;
   if (field.isBoolean) return _booleanStatusFlagPattern.hasMatch(clean);
   if (field.isNullable) return false;
+  final typeName = field.typeName;
+  if (typeName != null &&
+      (_nonFlagModeTypes.contains(typeName) || sealedNames.contains(typeName))) {
+    return false;
+  }
   return _modeFieldPattern.hasMatch(clean);
 }
 
