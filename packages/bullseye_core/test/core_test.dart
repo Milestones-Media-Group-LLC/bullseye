@@ -379,6 +379,13 @@ class LanDeviceRecord {
   WebSocket? socket;
 }
 
+class StoreWriter {
+  Timer? _flushTimer;
+  bool _dirty = false;
+  Future<void>? _writeChain;
+  Future<void>? _inFlightOpen;
+}
+
 void helper({bool isLoading = false, bool busy = false}) {
   final _submitting = false;
   if (_submitting || isLoading || busy) return;
