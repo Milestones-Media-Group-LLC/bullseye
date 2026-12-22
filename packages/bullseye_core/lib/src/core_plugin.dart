@@ -44,7 +44,11 @@ class CorePlugin extends BullseyePlugin {
 }
 
 class _CoreSyntax extends RecursiveAstVisitor<void> {
-  _CoreSyntax(this.file) : sealedNames = sealedTypeNames(file.unit);
+  _CoreSyntax(this.file)
+    : sealedNames = {
+        ...sealedTypeNames(file.unit),
+        ...?file.knownSealedTypes,
+      };
 
   final ParsedFile file;
   final Set<String> sealedNames;

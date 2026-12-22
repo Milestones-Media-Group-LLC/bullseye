@@ -419,5 +419,36 @@ class _DialogState extends State<Dialog> {
           .toList();
       expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:4']);
     });
+
+    test('skips cross-file sealed field types and sealed subtypes in mapDirectory', () {
+      final root = Directory.systemTemp.createTempSync('bullseye-flag-soup-xfile');
+      addTearDown(() => root.deleteSync(recursive: true));
+      Directory('${root.path}/lib').createSync();
+      File('${root.path}/lib/modes.dart').writeAsStringSync('''
+sealed class BoothMode {
+  const BoothMode();
+}
+''');
+      File('${root.path}/lib/booth_state.dart').writeAsStringSync('''
+import 'modes.dart';
+
+class BoothState {
+  BoothMode _mode = const BoothIdle();
+  String? _lastMessage;
+}
+
+final class BoothIdle extends BoothMode {
+  const BoothIdle();
+  final bool ready = false;
+  final String? note = null;
+}
+''');
+      final hits = mapDirectory(root)
+          .graph
+          .hits
+          .where((hit) => hit.rule == 'state.flag_soup')
+          .toList();
+      expect(hits, isEmpty);
+    });
   });
 }
