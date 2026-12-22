@@ -15,6 +15,46 @@ Packages with breaking changes:
 
 Packages with other changes:
 
+ - [`bullseye_core` - `v0.1.2`](#bullseye_core---v012)
+
+Packages versioned in lockstep only:
+
+> Packages listed below have no changes of their own. Their versions have been bumped to keep all packages in this workspace in lockstep.
+
+ - `bullseye_bloc` - `v0.1.2`
+ - `bullseye_builder` - `v0.1.2`
+ - `bullseye_cli` - `v0.1.2`
+ - `bullseye_cupertino` - `v0.1.2`
+ - `bullseye_flutter` - `v0.1.2`
+ - `bullseye_getx` - `v0.1.2`
+ - `bullseye_material` - `v0.1.2`
+ - `bullseye_mcp` - `v0.1.2`
+ - `bullseye_melos` - `v0.1.2`
+ - `bullseye_plugin` - `v0.1.2`
+ - `bullseye_provider` - `v0.1.2`
+ - `bullseye_riverpod` - `v0.1.2`
+
+---
+
+#### `bullseye_core` - `v0.1.2`
+
+##### Bug Fixes
+
+ - **core**: share workspace sealed type names across files in state.flag_soup. ([e6aeb2f2](https://github.com/Milestones-Media-Group-LLC/bullseye/commit/e6aeb2f2d42b1d5f75eb4cf679b4df26c6b887ba))
+
+
+## 2026-12-22
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - There are no breaking changes in this release.
+
+Packages with other changes:
+
  - [`bullseye_core` - `v0.1.1`](#bullseye_core---v011)
 
 Packages versioned in lockstep only:
