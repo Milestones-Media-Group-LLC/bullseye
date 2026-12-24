@@ -12,13 +12,18 @@ class Page extends StatelessWidget {
   }
 }
 ''');
-    expect(bullseyePlugin.scan(parsed).map((hit) => hit.rule), contains('state.controller_in_build'));
+    expect(
+      bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+      contains('state.controller_in_build'),
+    );
     expect(bullseyePlugin.ownerOf(parsed.types.single), 'stateless');
   });
 
   group('logic.await_setstate_without_mounted', () {
-    test('triggers on Flutter State with await and setState without mounted', () {
-      final parsed = parseDart('lib/page.dart', '''
+    test(
+      'triggers on Flutter State with await and setState without mounted',
+      () {
+        final parsed = parseDart('lib/page.dart', '''
 class _PageState extends State<Page> {
   Future<void> load() async {
     await Future<void>.delayed(Duration.zero);
@@ -26,11 +31,12 @@ class _PageState extends State<Page> {
   }
 }
 ''');
-      expect(
-        bullseyePlugin.scan(parsed).map((hit) => hit.rule),
-        contains('logic.await_setstate_without_mounted'),
-      );
-    });
+        expect(
+          bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+          contains('logic.await_setstate_without_mounted'),
+        );
+      },
+    );
 
     test('does not trigger on pure-Dart class with await and _setState', () {
       final parsed = parseDart('lib/service.dart', '''
@@ -126,15 +132,18 @@ double width(dynamic x) => x.w;
       );
     });
 
-    test('triggers on ScreenUtilInit even without Flutter or screenutil import', () {
-      final parsed = parseDart('lib/init.dart', '''
+    test(
+      'triggers on ScreenUtilInit even without Flutter or screenutil import',
+      () {
+        final parsed = parseDart('lib/init.dart', '''
 final widget = ScreenUtilInit();
 ''');
-      expect(
-        bullseyePlugin.scan(parsed).map((hit) => hit.rule),
-        contains('ux.screenutil'),
-      );
-    });
+        expect(
+          bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+          contains('ux.screenutil'),
+        );
+      },
+    );
 
     test('does not trigger on .w or .sp in pure-Dart file without Flutter or screenutil import', () {
       final parsed = parseDart('lib/vector.dart', '''
@@ -148,8 +157,10 @@ double dot(dynamic a, dynamic b) => a.w + b.sp;
   });
 
   group('comments and strings', () {
-    Set<String> rulesIn(String source) =>
-        bullseyePlugin.scan(parseDart('lib/view.dart', source)).map((hit) => hit.rule).toSet();
+    Set<String> rulesIn(String source) => bullseyePlugin
+        .scan(parseDart('lib/view.dart', source))
+        .map((hit) => hit.rule)
+        .toSet();
 
     test('text rules read strings but not comments', () {
       final rules = rulesIn('''
@@ -186,10 +197,15 @@ class _PageState extends State<Page> {
     });
 
     test('the screenutil import line still counts', () {
-      final hits = bullseyePlugin.scan(parseDart('lib/scale.dart', '''
+      final hits = bullseyePlugin.scan(
+        parseDart('lib/scale.dart', '''
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-'''));
-      expect(hits.map((hit) => (hit.rule, hit.line)), contains(('ux.screenutil', 1)));
+'''),
+      );
+      expect(
+        hits.map((hit) => (hit.rule, hit.line)),
+        contains(('ux.screenutil', 1)),
+      );
     });
   });
 
@@ -205,8 +221,17 @@ class _SheetState extends ConsumerState<Sheet> {
   Widget build(BuildContext context) => Text('Failed: ${error.toString()}');
 }
 ''');
-      final hits = bullseyePlugin.scan(parsed).map((hit) => (hit.rule, hit.line)).toSet();
-      expect(hits, containsAll([('logic.await_setstate_without_mounted', 5), ('ux.exception_string', 7)]));
+      final hits = bullseyePlugin
+          .scan(parsed)
+          .map((hit) => (hit.rule, hit.line))
+          .toSet();
+      expect(
+        hits,
+        containsAll([
+          ('logic.await_setstate_without_mounted', 5),
+          ('ux.exception_string', 7),
+        ]),
+      );
     });
 
     test('a second owner is judged per State class, not per file', () {
@@ -223,24 +248,29 @@ class _MixedState extends ConsumerState<Mixed> {
   Widget build(BuildContext context) => Text(ref.watch(board).title);
 }
 ''');
-      final owners = bullseyePlugin.scan(parsed)
+      final owners = bullseyePlugin
+          .scan(parsed)
           .where((hit) => hit.rule == 'state.double_owner')
           .map((hit) => hit.line);
       expect(owners, [8]);
     });
 
-    test('any emoji in a Text is an emoji icon, but a copyright sign is not', () {
-      final parsed = parseDart('lib/title.dart', '''
+    test(
+      'any emoji in a Text is an emoji icon, but a copyright sign is not',
+      () {
+        final parsed = parseDart('lib/title.dart', '''
 import 'package:material_ui/material_ui.dart';
 final a = Text('My Pantry 🥫');
 final b = Text('© 2026 Pantry');
 final c = Text('Pantry™');
 ''');
-      final lines = bullseyePlugin.scan(parsed)
-          .where((hit) => hit.rule == 'ux.emoji_icon')
-          .map((hit) => hit.line);
-      expect(lines, [2]);
-    });
+        final lines = bullseyePlugin
+            .scan(parsed)
+            .where((hit) => hit.rule == 'ux.emoji_icon')
+            .map((hit) => hit.line);
+        expect(lines, [2]);
+      },
+    );
   });
 
   group('syntax rules', () {
@@ -252,14 +282,17 @@ final b = ListView.builder(shrinkWrap: true, itemBuilder: build);
 final c = MfeColumn(shrinkWrap: true);
 final d = GridView.count(shrinkWrap: false, crossAxisCount: 2);
 ''');
-      final lines = bullseyePlugin.scan(parsed)
+      final lines = bullseyePlugin
+          .scan(parsed)
           .where((hit) => hit.rule == 'ux.shrink_wrap')
           .map((hit) => hit.line);
       expect(lines, [2, 3]);
     });
 
-    test('ux.exception_string skips exception text shown only in debug builds', () {
-      final parsed = parseDart('lib/fallback.dart', r'''
+    test(
+      'ux.exception_string skips exception text shown only in debug builds',
+      () {
+        final parsed = parseDart('lib/fallback.dart', r'''
 import 'package:flutter/material.dart';
 Widget a(Object error) => Text(error.toString());
 Widget b(Object error) => Column(children: [if (kDebugMode) Text(error.toString())]);
@@ -267,11 +300,13 @@ Widget c(Object error) => Text(kDebugMode ? error.toString() : 'Try again.');
 Widget d(Object error) => Text(!kDebugMode ? error.toString() : 'Try again.');
 Widget e(AsyncSnapshot<int> snapshot) => Text(snapshot.error.toString());
 ''');
-      final lines = bullseyePlugin.scan(parsed)
-          .where((hit) => hit.rule == 'ux.exception_string')
-          .map((hit) => hit.line);
-      expect(lines, [2, 5, 6]);
-    });
+        final lines = bullseyePlugin
+            .scan(parsed)
+            .where((hit) => hit.rule == 'ux.exception_string')
+            .map((hit) => hit.line);
+        expect(lines, [2, 5, 6]);
+      },
+    );
 
     test('a mounted check after the await clears setState; a sync listener never needs one', () {
       final parsed = parseDart('lib/form.dart', '''
@@ -291,7 +326,8 @@ class _FormState extends State<Form> {
   }
 }
 ''');
-      final lines = bullseyePlugin.scan(parsed)
+      final lines = bullseyePlugin
+          .scan(parsed)
           .where((hit) => hit.rule == 'logic.await_setstate_without_mounted')
           .map((hit) => hit.line);
       expect(lines, [13]);
@@ -309,10 +345,119 @@ class _ListState extends State<ItemList> {
   Widget build(BuildContext context) => Text(Provider.of<Items>(context).name);
 }
 ''');
-      final lines = bullseyePlugin.scan(parsed)
+      final lines = bullseyePlugin
+          .scan(parsed)
           .where((hit) => hit.rule == 'state.double_owner')
           .map((hit) => hit.line);
       expect(lines, [6]);
+    });
+
+    group('logic.shell_modal_above_navigator', () {
+      test('flags bare context in showModalBottomSheet and showDialog inside *Shell widgets and MaterialApp.router builder', () {
+        final parsed = parseDart('lib/studio_shell.dart', '''
+import 'package:flutter/material.dart';
+
+class JfStudioShell extends StatefulWidget {
+  const JfStudioShell({super.key, this.navigatorKey, required this.child});
+  final GlobalKey<NavigatorState>? navigatorKey;
+  final Widget child;
+  @override
+  State<JfStudioShell> createState() => _JfStudioShellState();
+}
+
+class _JfStudioShellState extends State<JfStudioShell> {
+  void _openSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => const SizedBox.shrink(),
+    );
+  }
+
+  void _openAlert() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => const AlertDialog(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class CustomFrame extends StatelessWidget {
+  const CustomFrame({super.key, required this.child});
+  final Widget child;
+  void open(BuildContext context) {
+    showDialog<void>(context: context, builder: (_) => const AlertDialog());
+  }
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+Widget buildApp(RouterConfig<Object> config) {
+  return MaterialApp.router(
+    routerConfig: config,
+    builder: (context, child) => CustomFrame(child: child ?? const SizedBox.shrink()),
+  );
+}
+''');
+        final hits = bullseyePlugin
+            .scan(parsed)
+            .where((hit) => hit.rule == 'logic.shell_modal_above_navigator')
+            .toList();
+        expect(hits, hasLength(3));
+        expect(hits.map((h) => h.line), [13, 20, 34]);
+      });
+
+      test('passes when shell resolves Navigator.maybeOf(context) or navigatorKey?.currentContext and ignores normal screens', () {
+        final parsed = parseDart('lib/studio_shell_safe.dart', '''
+import 'package:flutter/material.dart';
+
+class JfStudioShell extends StatefulWidget {
+  const JfStudioShell({super.key, this.navigatorKey, required this.child});
+  final GlobalKey<NavigatorState>? navigatorKey;
+  final Widget child;
+  @override
+  State<JfStudioShell> createState() => _JfStudioShellState();
+}
+
+class _JfStudioShellState extends State<JfStudioShell> {
+  BuildContext? _resolveModalContext() =>
+      Navigator.maybeOf(context)?.context ?? widget.navigatorKey?.currentContext;
+
+  void _openSafeHelper() {
+    final modalContext = _resolveModalContext();
+    if (modalContext == null) return;
+    showModalBottomSheet<void>(
+      context: modalContext,
+      builder: (_) => const SizedBox.shrink(),
+    );
+  }
+
+  void _openSafeInline() {
+    final nav = Navigator.maybeOf(context);
+    if (nav == null) return;
+    showDialog<void>(context: context, builder: (_) => const AlertDialog());
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class NormalPage extends StatelessWidget {
+  const NormalPage({super.key});
+  void _open(BuildContext context) {
+    showModalBottomSheet<void>(context: context, builder: (_) => const SizedBox.shrink());
+  }
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+''');
+        final hits = bullseyePlugin
+            .scan(parsed)
+            .where((hit) => hit.rule == 'logic.shell_modal_above_navigator');
+        expect(hits, isEmpty);
+      });
     });
   });
 }
