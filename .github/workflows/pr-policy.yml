@@ -2,8 +2,8 @@
 # fleet-manifest: gitops-fleet.yaml
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: pr-policy.yml
-# fleet-gitops-version: v0.1.0-rc.9
-# fleet-sha256: 0e0c861dd0a98eda2e87a65b4edb524dc869cfc89ecda94c5bcbbc2e59e202b7
+# fleet-gitops-version: v0.1.0-rc.12
+# fleet-sha256: 10aa2f7e2e2f1723e7d0160a704b25c1ac05c03de943b48e060e80788ed2fa2b
 name: "PR Branch Promotion Policy"
 
 on:
@@ -21,5 +21,8 @@ permissions:
 
 jobs:
   enforce-branch-policy:
-    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-pr-policy.yml@main
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-pr-policy.yml@v0.1.0-rc.12
+    with:
+      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
+      image_registry: "us-east1-docker.pkg.dev/mmg-ci-runners/ci-images"
     secrets: inherit

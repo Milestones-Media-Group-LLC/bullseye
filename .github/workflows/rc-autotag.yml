@@ -2,8 +2,8 @@
 # fleet-manifest: gitops-fleet.yaml
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: rc-autotag.yml
-# fleet-gitops-version: v0.1.0-rc.9
-# fleet-sha256: c7db4e735cf83629d760a9ce8565b954478a79c9f5c5de63eecf832d8eabfd33
+# fleet-gitops-version: v0.1.0-rc.12
+# fleet-sha256: 38230e5fec06d61c4694ce0d3a1d925e6db8bab0039f6fbffbba092716ff30aa
 name: "Auto-Tag Release Candidates on Main"
 
 on:
@@ -26,8 +26,10 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
-    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-rc-autotag.yml@main
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-rc-autotag.yml@v0.1.0-rc.12
     with:
       mode: "version-file"
       target_sha: ${{ github.event.workflow_run.head_sha || github.sha }}
+      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
+      image_registry: "us-east1-docker.pkg.dev/mmg-ci-runners/ci-images"
     secrets: inherit

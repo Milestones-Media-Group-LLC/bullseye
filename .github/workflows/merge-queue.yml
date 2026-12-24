@@ -2,8 +2,8 @@
 # fleet-manifest: gitops-fleet.yaml
 # fleet-repo: Milestones-Media-Group-LLC/bullseye
 # fleet-workflow: merge-queue.yml
-# fleet-gitops-version: v0.1.0-rc.9
-# fleet-sha256: 8d1fe6afb8aa3bef285c706119d5ac76e4c6f4908060641a14751f5478d52e2b
+# fleet-gitops-version: v0.1.0-rc.12
+# fleet-sha256: 37bbb641e7d561b69a4f946d7d747d61e6eca889189ef19d85e636fd5d5943b1
 name: "MMG Auto-Merge FIFO Queue & Rebaser"
 
 on:
@@ -49,11 +49,13 @@ jobs:
       (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'integration' || github.event.pull_request.base.ref == 'main') && (github.event.action == 'auto_merge_enabled' || github.event.action == 'auto_merge_disabled' || (github.event.action == 'closed' && github.event.pull_request.merged == false))) ||
       (github.event_name == 'check_suite' && (github.event.check_suite.conclusion == 'failure' || github.event.check_suite.conclusion == 'timed_out' || github.event.check_suite.conclusion == 'startup_failure')) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && (contains(github.event.comment.body, '/rebase') || contains(github.event.comment.body, '@mmg-bot rebase')))
-    uses: Milestones-Media-Group-LLC/gitops-public/.github/workflows/brick-merge-queue.yml@main
+    uses: Milestones-Media-Group-LLC/gitops/.github/workflows/brick-merge-queue.yml@v0.1.0-rc.12
     with:
       base_branch: ${{ inputs.base_branch || 'integration' }}
       allowed_base_refs: "integration,main"
       auto_rebase_mode: "all-ready"
       auto_arm_mode: "all-ready"
       pr_number: ${{ inputs.pr_number || '' }}
+      runs_on: '["self-hosted", "linux", "x64", "gcp-spot"]'
+      image_registry: "us-east1-docker.pkg.dev/mmg-ci-runners/ci-images"
     secrets: inherit
