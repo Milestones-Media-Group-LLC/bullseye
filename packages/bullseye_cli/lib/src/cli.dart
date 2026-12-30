@@ -94,7 +94,9 @@ int _runFindings(
       if (raw == null) return 64;
       final parsed = _parseSeverity(raw);
       if (parsed == null) {
-        err('bullseye findings: invalid --fail-on value "$raw" (expected info, warning, or error)');
+        err(
+          'bullseye findings: invalid --fail-on value "$raw" (expected info, warning, or error)',
+        );
         return 64;
       }
       failOn = parsed;
@@ -107,7 +109,8 @@ int _runFindings(
         return 64;
       }
       baselinePath = raw;
-    } else if (arg == '--update-baseline' || arg.startsWith('--update-baseline=')) {
+    } else if (arg == '--update-baseline' ||
+        arg.startsWith('--update-baseline=')) {
       final raw = arg.startsWith('--update-baseline=')
           ? arg.substring('--update-baseline='.length)
           : takeValue('--update-baseline', i++);
@@ -127,8 +130,11 @@ int _runFindings(
     }
   }
 
-  if (filesOnly && (failOn != null || baselinePath != null || updateBaselinePath != null)) {
-    err('bullseye findings: --files cannot be combined with --fail-on, --baseline, or --update-baseline');
+  if (filesOnly &&
+      (failOn != null || baselinePath != null || updateBaselinePath != null)) {
+    err(
+      'bullseye findings: --files cannot be combined with --fail-on, --baseline, or --update-baseline',
+    );
     return 64;
   }
 
@@ -157,14 +163,18 @@ int _runFindings(
       final matching = project.graph.hits
           .where((hit) => hit.severity.index >= failOn!.index)
           .toList();
-      final failing = baseline != null ? baseline.unbaselinedHits(matching) : matching;
+      final failing = baseline != null
+          ? baseline.unbaselinedHits(matching)
+          : matching;
       if (failing.isNotEmpty) {
         err(
           'bullseye findings: ${failing.length} unbaselined finding(s) '
           'at or above severity "${failOn.name}":',
         );
         for (final hit in failing) {
-          err('  [${hit.severity.name}] ${hit.rule} ${hit.file}:${hit.line} — ${hit.fix}');
+          err(
+            '  [${hit.severity.name}] ${hit.rule} ${hit.file}:${hit.line} — ${hit.fix}',
+          );
         }
         return 1;
       }

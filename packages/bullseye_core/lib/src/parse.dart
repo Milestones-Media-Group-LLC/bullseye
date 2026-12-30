@@ -7,7 +7,11 @@ import 'model.dart';
 
 /// Syntax-only analysis: does not require a Flutter SDK or resolved dependencies.
 ParsedFile parseDart(String path, String source) {
-  final result = parseString(content: source, path: path, throwIfDiagnostics: false);
+  final result = parseString(
+    content: source,
+    path: path,
+    throwIfDiagnostics: false,
+  );
   return parseFromUnit(
     path: path,
     source: source,
@@ -33,7 +37,9 @@ ParsedFile parseFromUnit({
   int line(int offset) => lineInfo.getLocation(offset).lineNumber;
   String nameOf(NamedType type) {
     final prefix = type.importPrefix?.name.lexeme;
-    final raw = prefix == null ? type.name.lexeme : '$prefix.${type.name.lexeme}';
+    final raw = prefix == null
+        ? type.name.lexeme
+        : '$prefix.${type.name.lexeme}';
     return raw.split('.').last;
   }
 
@@ -49,25 +55,36 @@ ParsedFile parseFromUnit({
     final modifiers = <String>[];
     var token = declaration.firstTokenAfterCommentAndMetadata;
     while (token.offset < declaration.end && token.lexeme != name) {
-      if (const {'sealed', 'base', 'final', 'interface', 'abstract', 'mixin'}
-          .contains(token.lexeme)) {
+      if (const {
+        'sealed',
+        'base',
+        'final',
+        'interface',
+        'abstract',
+        'mixin',
+      }.contains(token.lexeme)) {
         modifiers.add(token.lexeme);
       }
       if (token.lexeme == '{' || token.next == null) break;
       token = token.next!;
     }
-    types.add(TypeDecl(
-      file: path,
-      name: name,
-      kind: kind,
-      modifiers: modifiers,
-      supertype: parent == null ? null : nameOf(parent),
-      mixins: mixins.map(nameOf).toList(),
-      interfaces: interfaces.map(nameOf).toList(),
-      line: line(declaration.offset),
-      endLine: line(declaration.end),
-      methods: members.whereType<MethodDeclaration>().map((m) => m.name.lexeme).toList(),
-    ));
+    types.add(
+      TypeDecl(
+        file: path,
+        name: name,
+        kind: kind,
+        modifiers: modifiers,
+        supertype: parent == null ? null : nameOf(parent),
+        mixins: mixins.map(nameOf).toList(),
+        interfaces: interfaces.map(nameOf).toList(),
+        line: line(declaration.offset),
+        endLine: line(declaration.end),
+        methods: members
+            .whereType<MethodDeclaration>()
+            .map((m) => m.name.lexeme)
+            .toList(),
+      ),
+    );
   }
 
   for (final declaration in unit.declarations) {
@@ -98,22 +115,31 @@ ParsedFile parseFromUnit({
         mixins: declaration.withClause?.mixinTypes ?? const [],
         interfaces: declaration.implementsClause?.interfaces ?? const [],
       );
-    } else if (declaration is ExtensionDeclaration && declaration.name != null) {
-      add(name: declaration.name!.lexeme, kind: 'extension', declaration: declaration,
-          members: declaration.body.members);
+    } else if (declaration is ExtensionDeclaration &&
+        declaration.name != null) {
+      add(
+        name: declaration.name!.lexeme,
+        kind: 'extension',
+        declaration: declaration,
+        members: declaration.body.members,
+      );
     }
   }
   return ParsedFile(
     path: path,
     imports: [
       for (final directive in unit.directives)
-        if (directive is NamespaceDirective && directive.uri.stringValue != null)
+        if (directive is NamespaceDirective &&
+            directive.uri.stringValue != null)
           directive.uri.stringValue!,
     ],
     types: types,
     buildSpans: [
       for (final method in visitor.builds)
-        Span(line(method.offset), line(method.end > method.offset ? method.end - 1 : method.end)),
+        Span(
+          line(method.offset),
+          line(method.end > method.offset ? method.end - 1 : method.end),
+        ),
     ],
     source: source,
     unit: unit,

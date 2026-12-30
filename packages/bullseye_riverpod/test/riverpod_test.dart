@@ -17,18 +17,29 @@ class Board extends ConsumerWidget {
 class AppNotifier extends Notifier<int> {}
 ''');
     final rules = bullseyePlugin.scan(parsed).map((hit) => hit.rule).toSet();
-    expect(rules, containsAll([
-      'state.riverpod.state_provider',
-      'state.riverpod.family_without_autodispose',
-      'state.riverpod.read_in_build',
-      'state.riverpod.watch_in_callback',
-      'state.riverpod.god_notifier',
-    ]));
-    expect(rules.where((rule) => rule == 'state.riverpod.family_without_autodispose').length, 1);
+    expect(
+      rules,
+      containsAll([
+        'state.riverpod.state_provider',
+        'state.riverpod.family_without_autodispose',
+        'state.riverpod.read_in_build',
+        'state.riverpod.watch_in_callback',
+        'state.riverpod.god_notifier',
+      ]),
+    );
+    expect(
+      rules
+          .where((rule) => rule == 'state.riverpod.family_without_autodispose')
+          .length,
+      1,
+    );
   });
 
   test('pubspec detection', () {
-    expect(bullseyePlugin.stackOf('dependencies:\n  flutter_riverpod: any\n'), 'riverpod');
+    expect(
+      bullseyePlugin.stackOf('dependencies:\n  flutter_riverpod: any\n'),
+      'riverpod',
+    );
     expect(bullseyePlugin.stackOf('dependencies:\n  bloc: any\n'), isNull);
   });
 
@@ -38,11 +49,24 @@ class AppNotifier extends Notifier<int> {}
         .map((hit) => hit.rule)
         .where((rule) => rule == 'state.async_value_and_union')
         .toList();
-    expect(rulesIn('final items = Provider<AsyncValue<List<Item>>>((ref) => throw 0);'), isEmpty);
-    expect(rulesIn('final board = Provider<AsyncValue<PantryState>>((ref) => throw 0);'), hasLength(1));
-    expect(rulesIn('''
+    expect(
+      rulesIn(
+        'final items = Provider<AsyncValue<List<Item>>>((ref) => throw 0);',
+      ),
+      isEmpty,
+    );
+    expect(
+      rulesIn(
+        'final board = Provider<AsyncValue<PantryState>>((ref) => throw 0);',
+      ),
+      hasLength(1),
+    );
+    expect(
+      rulesIn('''
 sealed class Mode {}
 final items = Provider<AsyncValue<List<Item>>>((ref) => throw 0);
-'''), hasLength(1));
+'''),
+      hasLength(1),
+    );
   });
 }

@@ -88,6 +88,7 @@ class ParsedFile {
 }
 
 enum Severity { info, warning, error }
+
 enum Confidence { heuristic, syntactic, semantic }
 
 class Hit {
@@ -112,8 +113,13 @@ class Hit {
   final String? evidence;
 
   Map<String, Object?> toJson() => {
-    'group': group, 'rule': rule, 'file': file, 'line': line, 'fix': fix,
-    'severity': severity.name, 'confidence': confidence.name,
+    'group': group,
+    'rule': rule,
+    'file': file,
+    'line': line,
+    'fix': fix,
+    'severity': severity.name,
+    'confidence': confidence.name,
     if (evidence != null) 'evidence': evidence,
   };
 }
@@ -136,25 +142,27 @@ class Graph {
   final int sourceLines;
 
   Map<String, Object?> toJson() => {
-        'schemaVersion': 2,
-        'resolution': 'syntax-only',
-        'files': files,
-        'sourceLines': sourceLines,
-        'stack': stack,
-        'nodes': nodes,
-        'edges': edges,
-        'hits': [
-          for (final hit in hits) hit.toJson(),
-        ],
-      };
+    'schemaVersion': 2,
+    'resolution': 'syntax-only',
+    'files': files,
+    'sourceLines': sourceLines,
+    'stack': stack,
+    'nodes': nodes,
+    'edges': edges,
+    'hits': [for (final hit in hits) hit.toJson()],
+  };
 
   static Graph fromJson(Map<String, Object?> json) {
     final hitList = json['hits']! as List;
     final nodeList = json['nodes']! as List;
     final edgeList = json['edges']! as List;
     return Graph(
-      nodes: [for (final node in nodeList) Map<String, Object?>.from(node as Map)],
-      edges: [for (final edge in edgeList) Map<String, Object?>.from(edge as Map)],
+      nodes: [
+        for (final node in nodeList) Map<String, Object?>.from(node as Map),
+      ],
+      edges: [
+        for (final edge in edgeList) Map<String, Object?>.from(edge as Map),
+      ],
       stack: [for (final item in json['stack']! as List) item as String],
       hits: [
         for (final raw in hitList)
@@ -164,8 +172,12 @@ class Graph {
             file: raw['file'] as String,
             line: raw['line'] as int,
             fix: raw['fix'] as String,
-            severity: Severity.values.byName(raw['severity'] as String? ?? 'warning'),
-            confidence: Confidence.values.byName(raw['confidence'] as String? ?? 'heuristic'),
+            severity: Severity.values.byName(
+              raw['severity'] as String? ?? 'warning',
+            ),
+            confidence: Confidence.values.byName(
+              raw['confidence'] as String? ?? 'heuristic',
+            ),
             evidence: raw['evidence'] as String?,
           ),
       ],

@@ -3,6 +3,13 @@ description: Dart analysis server plugin exposing Bullseye diagnostics inside da
 version: 0.1.3
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - analyzer
+  - lints
+  - flutter
+  - dart
+  - static-analysis
 
 environment:
   sdk: ^3.14.0

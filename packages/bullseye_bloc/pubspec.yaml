@@ -3,6 +3,13 @@ description: BLoC and Cubit architecture patterns and anti-pattern rules for the
 version: 0.1.3
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - flutter
+  - bloc
+  - state-management
+  - lints
+  - static-analysis
 
 environment:
   sdk: ^3.14.0

@@ -23,7 +23,10 @@ sealed class PantryState {}
   });
 
   test('language rules catch flag soup without a state package', () {
-    final parsed = parseDart('lib/a.dart', 'class Model { bool isLoading = true; }\n');
+    final parsed = parseDart(
+      'lib/a.dart',
+      'class Model { bool isLoading = true; }\n',
+    );
     final rules = languagePlugin.scan(parsed).map((hit) => hit.rule);
     expect(rules, contains('state.flag_soup'));
   });
@@ -43,7 +46,8 @@ void f(Object e) {
   print(d);
 }
 ''');
-    final lines = languagePlugin.scan(parsed)
+    final lines = languagePlugin
+        .scan(parsed)
         .where((hit) => hit.rule == 'logic.print')
         .map((hit) => hit.line);
     expect(lines, [10, 11]);
@@ -80,7 +84,8 @@ class _FormState {
   bool loaded = false;
 }
 ''');
-    final lines = languagePlugin.scan(parsed)
+    final lines = languagePlugin
+        .scan(parsed)
         .where((hit) => hit.rule == 'state.flag_soup')
         .map((hit) => hit.line);
     expect(lines, [2, 3, 4]);
@@ -95,7 +100,9 @@ Future<void> yieldTurn() => Future<void>.delayed(Duration.zero);
 Future<void> zero() => Future.delayed(const Duration(seconds: 0));
 Future<void> wait(Duration backoff) => Future<void>.delayed(backoff);
 ''');
-    final hits = languagePlugin.scan(parsed).where((hit) => hit.rule == 'logic.fake_delay');
+    final hits = languagePlugin
+        .scan(parsed)
+        .where((hit) => hit.rule == 'logic.fake_delay');
     expect(hits.map((hit) => hit.line), [1, 2, 3]);
     expect(hits.every((hit) => hit.confidence == Confidence.syntactic), isTrue);
   });
@@ -111,17 +118,20 @@ void a() {
   try { run(); } catch (error, stack) { report(error, stack); }
 }
 ''');
-    final lines = languagePlugin.scan(parsed)
+    final lines = languagePlugin
+        .scan(parsed)
         .where((hit) => hit.rule == 'logic.empty_catch')
         .map((hit) => hit.line);
     expect(lines, [2, 3]);
   });
 
-  test('the map drops hits the analyzer plugin would ignore, and only those', () {
-    final root = Directory.systemTemp.createTempSync('bullseye-ignore');
-    addTearDown(() => root.deleteSync(recursive: true));
-    Directory('${root.path}/lib').createSync();
-    File('${root.path}/lib/a.dart').writeAsStringSync(r'''
+  test(
+    'the map drops hits the analyzer plugin would ignore, and only those',
+    () {
+      final root = Directory.systemTemp.createTempSync('bullseye-ignore');
+      addTearDown(() => root.deleteSync(recursive: true));
+      Directory('${root.path}/lib').createSync();
+      File('${root.path}/lib/a.dart').writeAsStringSync(r'''
 void f() {
   // ignore: bullseye_plugin/logic_print
   print('above');
@@ -132,13 +142,19 @@ void f() {
   print('plain');
 }
 ''');
-    File('${root.path}/lib/b.dart').writeAsStringSync('''
+      File('${root.path}/lib/b.dart').writeAsStringSync('''
 // ignore_for_file: bullseye_plugin/logic_print
 void g() => print('anywhere');
 ''');
-    final hits = mapDirectory(root).graph.hits.where((hit) => hit.rule == 'logic.print');
-    expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:6', 'lib/a.dart:7', 'lib/a.dart:8']);
-  });
+      final hits = mapDirectory(root).graph.hits
+          .where((hit) => hit.rule == 'logic.print');
+      expect(hits.map((hit) => '${hit.file}:${hit.line}'), [
+        'lib/a.dart:6',
+        'lib/a.dart:7',
+        'lib/a.dart:8',
+      ]);
+    },
+  );
 
   test('logic.empty_catch and logic.fake_delay skip test paths and require word boundaries', () {
     const source = '''
@@ -149,7 +165,10 @@ Future<void> poll() async {
 }
 ''';
     expect(
-      languagePlugin.scan(parseDart('lib/service.dart', source)).map((h) => h.rule).toSet(),
+      languagePlugin
+          .scan(parseDart('lib/service.dart', source))
+          .map((h) => h.rule)
+          .toSet(),
       {'logic.empty_catch', 'logic.fake_delay'},
     );
     for (final testPath in [
@@ -177,25 +196,28 @@ Future<void> poll() async {
         .where((hit) => hit.rule == 'state.flag_soup')
         .toList();
 
-    test('declares EvidenceCapability.syntax and emits Confidence.syntactic hits', () {
-      final def = languagePlugin.ruleDefinitions.singleWhere(
-        (rule) => rule.id == 'state.flag_soup',
-      );
-      expect(def.requiredCapability, EvidenceCapability.syntax);
-      expect(def.diagnosticName, 'state_flag_soup');
-      expect(def.defaultSeverity, Severity.warning);
+    test(
+      'declares EvidenceCapability.syntax and emits Confidence.syntactic hits',
+      () {
+        final def = languagePlugin.ruleDefinitions.singleWhere(
+          (rule) => rule.id == 'state.flag_soup',
+        );
+        expect(def.requiredCapability, EvidenceCapability.syntax);
+        expect(def.diagnosticName, 'state_flag_soup');
+        expect(def.defaultSeverity, Severity.warning);
 
-      final hits = flagSoupHits('lib/state.dart', '''
+        final hits = flagSoupHits('lib/state.dart', '''
 class _FormState {
   bool _loading = true;
 }
 ''');
-      expect(hits, hasLength(1));
-      expect(hits.single.confidence, Confidence.syntactic);
-      expect(hits.single.line, 2);
-      expect(hits.single.evidence, contains('_loading'));
-      expect(hits.single.evidence, contains('_FormState'));
-    });
+        expect(hits, hasLength(1));
+        expect(hits.single.confidence, Confidence.syntactic);
+        expect(hits.single.line, 2);
+        expect(hits.single.evidence, contains('_loading'));
+        expect(hits.single.evidence, contains('_FormState'));
+      },
+    );
 
     test('catches all four levite state-bag shapes from bullseye#86', () {
       final displayOutput = flagSoupHits('lib/display_output_state.dart', '''
@@ -238,7 +260,10 @@ class DisplaySyncStatusEvent {
 }
 ''');
       expect(events.map((hit) => hit.line), [3, 9, 19]);
-      expect(events.every((hit) => hit.confidence == Confidence.syntactic), isTrue);
+      expect(
+        events.every((hit) => hit.confidence == Confidence.syntactic),
+        isTrue,
+      );
 
       final booth = flagSoupHits('lib/booth_state.dart', '''
 enum BoothMode { idle, live, error }
@@ -287,7 +312,9 @@ class _CmsPlanEditorPageState extends State<_CmsPlanEditorPage> {
       expect(planEditor.first.evidence, contains('_busy'));
       expect(planEditor.last.evidence, contains('_feedbackIsError'));
 
-      final taggingPanel = flagSoupHits('lib/control_center_components.dart', '''
+      final taggingPanel = flagSoupHits(
+        'lib/control_center_components.dart',
+        '''
 class _DeliberateTaggingPanelState extends State<DeliberateTaggingPanel> {
   int? _snapStartMs;
   int? _wallStartMs;
@@ -297,7 +324,8 @@ class _DeliberateTaggingPanelState extends State<DeliberateTaggingPanel> {
   String? _spanStatusMessage;
   bool _spanStatusIsError = false;
 }
-''');
+''',
+      );
       expect(taggingPanel.map((hit) => hit.line), [6, 8]);
       expect(taggingPanel.first.evidence, contains('_isSavingSpan'));
       expect(taggingPanel.last.evidence, contains('_spanStatusIsError'));
@@ -408,35 +436,42 @@ class _DialogState extends State<Dialog> {
       }
     });
 
-    test('honors // ignore: bullseye_plugin/state_flag_soup in mapDirectory', () {
-      final root = Directory.systemTemp.createTempSync('bullseye-flag-soup-ignore');
-      addTearDown(() => root.deleteSync(recursive: true));
-      Directory('${root.path}/lib').createSync();
-      File('${root.path}/lib/a.dart').writeAsStringSync('''
+    test(
+      'honors // ignore: bullseye_plugin/state_flag_soup in mapDirectory',
+      () {
+        final root = Directory.systemTemp.createTempSync(
+          'bullseye-flag-soup-ignore',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        Directory('${root.path}/lib').createSync();
+        File('${root.path}/lib/a.dart').writeAsStringSync('''
 class _DialogState extends State<Dialog> {
   // ignore: bullseye_plugin/state_flag_soup
   bool _loading = true;
   bool _submitting = false;
 }
 ''');
-      final hits = mapDirectory(root)
-          .graph
-          .hits
-          .where((hit) => hit.rule == 'state.flag_soup')
-          .toList();
-      expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:4']);
-    });
+        final hits = mapDirectory(root).graph.hits
+            .where((hit) => hit.rule == 'state.flag_soup')
+            .toList();
+        expect(hits.map((hit) => '${hit.file}:${hit.line}'), ['lib/a.dart:4']);
+      },
+    );
 
-    test('skips cross-file sealed field types and sealed subtypes in mapDirectory', () {
-      final root = Directory.systemTemp.createTempSync('bullseye-flag-soup-xfile');
-      addTearDown(() => root.deleteSync(recursive: true));
-      Directory('${root.path}/lib').createSync();
-      File('${root.path}/lib/modes.dart').writeAsStringSync('''
+    test(
+      'skips cross-file sealed field types and sealed subtypes in mapDirectory',
+      () {
+        final root = Directory.systemTemp.createTempSync(
+          'bullseye-flag-soup-xfile',
+        );
+        addTearDown(() => root.deleteSync(recursive: true));
+        Directory('${root.path}/lib').createSync();
+        File('${root.path}/lib/modes.dart').writeAsStringSync('''
 sealed class BoothMode {
   const BoothMode();
 }
 ''');
-      File('${root.path}/lib/booth_state.dart').writeAsStringSync('''
+        File('${root.path}/lib/booth_state.dart').writeAsStringSync('''
 import 'modes.dart';
 
 class BoothState {
@@ -450,12 +485,11 @@ final class BoothIdle extends BoothMode {
   final String? note = null;
 }
 ''');
-      final hits = mapDirectory(root)
-          .graph
-          .hits
-          .where((hit) => hit.rule == 'state.flag_soup')
-          .toList();
-      expect(hits, isEmpty);
-    });
+        final hits = mapDirectory(root).graph.hits
+            .where((hit) => hit.rule == 'state.flag_soup')
+            .toList();
+        expect(hits, isEmpty);
+      },
+    );
   });
 }

@@ -31,12 +31,18 @@ class SlopBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text('Welcome back', style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(
+          'Welcome back',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         const Text('Hello 👋'),
         const Center(child: CircularProgressIndicator()),
         ListView(shrinkWrap: true, children: const []),
         Container(color: Colors.deepPurple),
-        BackdropFilter(filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8), child: const SizedBox()),
+        BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: const SizedBox(),
+        ),
       ],
     );
   }

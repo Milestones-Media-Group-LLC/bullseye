@@ -15,7 +15,15 @@ class Old extends Bloc<Object, Object> {
 class Flags extends Equatable { bool isLoading = false; }
 ''');
     final rules = bullseyePlugin.scan(parsed).map((hit) => hit.rule).toSet();
-    expect(rules, containsAll(['state.legacy_bloc', 'state.bloc.yield', 'state.bloc_stale_emit', 'state.bloc.equatable_flags']));
+    expect(
+      rules,
+      containsAll([
+        'state.legacy_bloc',
+        'state.bloc.yield',
+        'state.bloc_stale_emit',
+        'state.bloc.equatable_flags',
+      ]),
+    );
     expect(bullseyePlugin.ownerOf(parsed.types.first), 'bloc');
   });
 
@@ -32,7 +40,10 @@ class Counter extends Cubit<int> {
 /// Unlike a class that extends Bloc, this just yields numbers.
 Iterable<int> numbers() sync* { yield 1; }
 ''');
-    expect(bullseyePlugin.scan(cubit).map((hit) => hit.rule), contains('state.bloc_stale_emit'));
+    expect(
+      bullseyePlugin.scan(cubit).map((hit) => hit.rule),
+      contains('state.bloc_stale_emit'),
+    );
     expect(bullseyePlugin.scan(notBloc), isEmpty);
   });
 }

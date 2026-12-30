@@ -65,19 +65,36 @@ void main() {
   group('adversarial input fails loudly', () {
     test('dot-dot and empty segments', () {
       for (final bad in ['../secret', 'a/../b', 'a//b', './a']) {
-        expect(() => IgnoreRules.parse(bad), throwsA(isA<IgnoreFormatException>()),
-            reason: bad);
+        expect(
+          () => IgnoreRules.parse(bad),
+          throwsA(isA<IgnoreFormatException>()),
+          reason: bad,
+        );
       }
     });
     test('NUL, lone backslash, oversize pattern', () {
-      expect(() => IgnoreRules.parse('a\u0000b'), throwsA(isA<IgnoreFormatException>()));
-      expect(() => IgnoreRules.parse('abc\\'), throwsA(isA<IgnoreFormatException>()));
-      expect(() => IgnoreRules.parse('a' * (maxIgnorePatternLength + 1)),
-          throwsA(isA<IgnoreFormatException>()));
+      expect(
+        () => IgnoreRules.parse('a\u0000b'),
+        throwsA(isA<IgnoreFormatException>()),
+      );
+      expect(
+        () => IgnoreRules.parse('abc\\'),
+        throwsA(isA<IgnoreFormatException>()),
+      );
+      expect(
+        () => IgnoreRules.parse('a' * (maxIgnorePatternLength + 1)),
+        throwsA(isA<IgnoreFormatException>()),
+      );
     });
     test('too many patterns', () {
-      final many = List.generate(maxIgnorePatterns + 1, (i) => 'p$i').join('\n');
-      expect(() => IgnoreRules.parse(many), throwsA(isA<IgnoreFormatException>()));
+      final many = List.generate(
+        maxIgnorePatterns + 1,
+        (i) => 'p$i',
+      ).join('\n');
+      expect(
+        () => IgnoreRules.parse(many),
+        throwsA(isA<IgnoreFormatException>()),
+      );
     });
     test('pathological wildcards stay fast', () {
       final rules = IgnoreRules.parse('${'*a' * 200}b');

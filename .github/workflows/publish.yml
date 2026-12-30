@@ -45,21 +45,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - id: mint_git_token
-        uses: Milestones-Media-Group-LLC/gitops-public/actions/mint-sync-token@main
-        with:
-          monorepo_sync_app_id: ${{ secrets.MONOREPO_SYNC_APP_ID }}
-          monorepo_sync_app_private_key: ${{ secrets.MONOREPO_SYNC_APP_PRIVATE_KEY }}
-          repositories: facetd
-
-      - name: Configure git auth for private MMG dependencies
-        shell: bash
-        env:
-          TOKEN: ${{ steps.mint_git_token.outputs.token }}
-        run: |
-          echo "::add-mask::$TOKEN"
-          git config --global url."https://x-access-token:${TOKEN}@github.com/Milestones-Media-Group-LLC/".insteadOf "https://github.com/Milestones-Media-Group-LLC/"
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

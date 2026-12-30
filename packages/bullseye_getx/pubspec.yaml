@@ -3,6 +3,13 @@ description: GetX controller and state management anti-pattern rules for the Bul
 version: 0.1.3
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - flutter
+  - getx
+  - state-management
+  - lints
+  - static-analysis
 
 environment:
   sdk: ^3.14.0

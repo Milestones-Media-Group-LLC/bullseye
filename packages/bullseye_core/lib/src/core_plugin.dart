@@ -45,10 +45,7 @@ class CorePlugin extends BullseyePlugin {
 
 class _CoreSyntax extends RecursiveAstVisitor<void> {
   _CoreSyntax(this.file)
-    : sealedNames = {
-        ...sealedTypeNames(file.unit),
-        ...?file.knownSealedTypes,
-      };
+    : sealedNames = {...sealedTypeNames(file.unit), ...?file.knownSealedTypes};
 
   final ParsedFile file;
   final Set<String> sealedNames;
@@ -79,14 +76,16 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
       if (!field.isBoolean) continue;
       if (_isBooleanPhaseFlag(field.name)) {
         emittedPhaseFlag = true;
-        hits.add(syntaxHit(
-          file,
-          field.variable,
-          group: _state_flag_soup.category,
-          rule: _state_flag_soup.id,
-          fix: _state_flag_soup.remediation,
-          evidence: 'boolean phase flag ${field.name} on $className',
-        ));
+        hits.add(
+          syntaxHit(
+            file,
+            field.variable,
+            group: _state_flag_soup.category,
+            rule: _state_flag_soup.id,
+            fix: _state_flag_soup.remediation,
+            evidence: 'boolean phase flag ${field.name} on $className',
+          ),
+        );
       }
     }
 
@@ -106,14 +105,17 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
 
     final primary = statusOrModeFields.first;
     final pairedNames = _formatFieldList(nullablePayloadFields);
-    hits.add(syntaxHit(
-      file,
-      primary.variable,
-      group: _state_flag_soup.category,
-      rule: _state_flag_soup.id,
-      fix: _state_flag_soup.remediation,
-      evidence: 'state bag on $className pairs ${primary.name} with nullable $pairedNames',
-    ));
+    hits.add(
+      syntaxHit(
+        file,
+        primary.variable,
+        group: _state_flag_soup.category,
+        rule: _state_flag_soup.id,
+        fix: _state_flag_soup.remediation,
+        evidence:
+            'state bag on $className pairs ${primary.name} with nullable $pairedNames',
+      ),
+    );
   }
 
   @override
@@ -121,11 +123,16 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
     // A catch that rethrows, reports, or recovers has statements; only a
     // block with none hides the failure.
     if (node.body.statements.isEmpty) {
-      hits.add(syntaxHit(file, node,
+      hits.add(
+        syntaxHit(
+          file,
+          node,
           group: _logic_empty_catch.category,
           rule: _logic_empty_catch.id,
           fix: _logic_empty_catch.remediation,
-          evidence: 'catch block has no statements'));
+          evidence: 'catch block has no statements',
+        ),
+      );
     }
     super.visitCatchClause(node);
   }
@@ -133,7 +140,8 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     final constructor = node.constructorName;
-    if (constructor.type.name.lexeme == 'Future' && constructor.name?.name == 'delayed') {
+    if (constructor.type.name.lexeme == 'Future' &&
+        constructor.name?.name == 'delayed') {
       _checkDelay(node, node.argumentList);
     }
     super.visitInstanceCreationExpression(node);
@@ -142,7 +150,9 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final target = node.target;
-    if (node.methodName.name == 'delayed' && target is SimpleIdentifier && target.name == 'Future') {
+    if (node.methodName.name == 'delayed' &&
+        target is SimpleIdentifier &&
+        target.name == 'Future') {
       _checkDelay(node, node.argumentList);
     }
     super.visitMethodInvocation(node);
@@ -156,20 +166,32 @@ class _CoreSyntax extends RecursiveAstVisitor<void> {
     final duration = positional.first;
     if (invokedTypeName(duration) != 'Duration') return;
     final values = [
-      for (final argument in (switch (duration) {
-        InstanceCreationExpression(:final argumentList) => argumentList,
-        MethodInvocation(:final argumentList) => argumentList,
-        _ => null,
-      })?.arguments ?? const <Argument>[])
+      for (final argument
+          in (switch (duration) {
+                InstanceCreationExpression(:final argumentList) => argumentList,
+                MethodInvocation(:final argumentList) => argumentList,
+                _ => null,
+              })?.arguments ??
+              const <Argument>[])
         argument.argumentExpression,
     ];
-    if (values.isEmpty || values.any((v) => v is! IntegerLiteral && v is! DoubleLiteral)) return;
-    if (values.every((v) => v.toSource() == '0' || v.toSource() == '0.0')) return;
-    hits.add(syntaxHit(file, call,
+    if (values.isEmpty ||
+        values.any((v) => v is! IntegerLiteral && v is! DoubleLiteral)) {
+      return;
+    }
+    if (values.every((v) => v.toSource() == '0' || v.toSource() == '0.0')) {
+      return;
+    }
+    hits.add(
+      syntaxHit(
+        file,
+        call,
         group: _logic_fake_delay.category,
         rule: _logic_fake_delay.id,
         fix: _logic_fake_delay.remediation,
-        evidence: 'Future.delayed with literal ${duration.toSource()}'));
+        evidence: 'Future.delayed with literal ${duration.toSource()}',
+      ),
+    );
   }
 }
 
@@ -242,7 +264,8 @@ bool _isStatusFlagOrModeField(ClassField field, Set<String> sealedNames) {
   if (field.isNullable) return false;
   final typeName = field.typeName;
   if (typeName != null &&
-      (_nonFlagModeTypes.contains(typeName) || sealedNames.contains(typeName))) {
+      (_nonFlagModeTypes.contains(typeName) ||
+          sealedNames.contains(typeName))) {
     return false;
   }
   return _modeFieldPattern.hasMatch(clean);
@@ -317,5 +340,6 @@ final _logic_fake_delay = RuleDefinition(
   scope: RuleScope.file,
   defaultSeverity: Severity.warning,
   requiredCapability: EvidenceCapability.syntax,
-  remediation: 'Wait on the real load. A delay exists so a spinner can be seen.',
+  remediation:
+      'Wait on the real load. A delay exists so a spinner can be seen.',
 );
