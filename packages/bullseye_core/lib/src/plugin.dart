@@ -23,7 +23,9 @@ class BullseyePlugin {
   /// otherwise only when the file's package depends on one of [packages].
   bool appliesTo(ParsedFile file) {
     final dependencies = file.dependencies;
-    return packages.isEmpty || dependencies == null || packages.any(dependencies.contains);
+    return packages.isEmpty ||
+        dependencies == null ||
+        packages.any(dependencies.contains);
   }
 
   /// Definitions owned by this domain. Legacy external plugins may omit metadata.

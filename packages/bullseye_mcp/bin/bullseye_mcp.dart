@@ -13,5 +13,9 @@ void main(List<String> args) {
     roots.add(Directory(args[++i]));
   }
   final access = WorkspaceAccess(roots.isEmpty ? [Directory.current] : roots);
-  serve(stdin.transform(utf8.decoder).transform(const LineSplitter()), stdout, access: access);
+  serve(
+    stdin.transform(utf8.decoder).transform(const LineSplitter()),
+    stdout,
+    access: access,
+  );
 }

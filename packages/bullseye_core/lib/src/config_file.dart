@@ -23,14 +23,17 @@ Map<String, Object?>? readConfigMap(String dir) {
   final hasJson = jsonKind != FileSystemEntityType.notFound;
   if (hasYaml && hasJson) {
     throw const FormatException(
-        'Both bullseye.yaml and bullseye.json exist; remove bullseye.json');
+      'Both bullseye.yaml and bullseye.json exist; remove bullseye.json',
+    );
   }
   if (!hasYaml && !hasJson) return null;
   final name = hasYaml ? configYamlName : configJsonName;
   final text = readRegularFile(hasYaml ? yamlPath : jsonPath, name);
   final Object? decoded;
   if (hasYaml) {
-    decoded = text.trim().isEmpty ? const <String, Object?>{} : _plain(loadYaml(text));
+    decoded = text.trim().isEmpty
+        ? const <String, Object?>{}
+        : _plain(loadYaml(text));
   } else {
     decoded = jsonDecode(text);
   }
@@ -54,7 +57,7 @@ String readRegularFile(String path, String label) {
 }
 
 Object? _plain(Object? node) => switch (node) {
-      YamlMap() => {for (final e in node.entries) e.key: _plain(e.value)},
-      YamlList() => [for (final e in node) _plain(e)],
-      _ => node,
-    };
+  YamlMap() => {for (final e in node.entries) e.key: _plain(e.value)},
+  YamlList() => [for (final e in node) _plain(e)],
+  _ => node,
+};

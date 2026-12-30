@@ -15,24 +15,31 @@ class ProviderPlugin extends BullseyePlugin {
   ];
 
   const ProviderPlugin()
-      : super(
-          id: 'provider',
-          advice: 'ChangeNotifier holding the sealed union, Consumer view',
-        );
+    : super(
+        id: 'provider',
+        advice: 'ChangeNotifier holding the sealed union, Consumer view',
+      );
 
   @override
   Set<String> get packages => const {'provider'};
 
   @override
-  String? stackOf(String pubspec) => RegExp(r'^\s+provider\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
+  String? stackOf(String pubspec) =>
+      RegExp(r'^\s+provider\s*:', multiLine: true).hasMatch(pubspec)
+      ? id
+      : null;
 
   @override
-  String? ownerOf(TypeDecl type) => type.supertype == 'ChangeNotifier' ? id : null;
+  String? ownerOf(TypeDecl type) =>
+      type.supertype == 'ChangeNotifier' ? id : null;
 
   @override
   void annotate(ParsedFile file, Set<String> owners) {
     if (imports(file, 'package:provider/')) owners.add('imports provider');
-    if (file.code.contains('ChangeNotifierProvider') || file.code.contains('Consumer<')) owners.add('provider');
+    if (file.code.contains('ChangeNotifierProvider') ||
+        file.code.contains('Consumer<')) {
+      owners.add('provider');
+    }
   }
 
   @override
@@ -51,8 +58,11 @@ class ProviderPlugin extends BullseyePlugin {
         fix: _state_provider_listen.remediation,
       ),
     ]);
-    for (final notifier in file.unit.declarations.whereType<ClassDeclaration>()) {
-      if (notifier.extendsClause?.superclass.name.lexeme != 'ChangeNotifier') continue;
+    for (final notifier
+        in file.unit.declarations.whereType<ClassDeclaration>()) {
+      if (notifier.extendsClause?.superclass.name.lexeme != 'ChangeNotifier') {
+        continue;
+      }
       hits.addAll(_inPlaceMutations(file, notifier));
     }
     return hits;
@@ -61,8 +71,19 @@ class ProviderPlugin extends BullseyePlugin {
 
 /// Collection methods that change a list, set, or map in place.
 const _mutators = {
-  'add', 'addAll', 'insert', 'insertAll', 'remove', 'removeAt', 'removeLast',
-  'removeWhere', 'retainWhere', 'clear', 'sort', 'putIfAbsent', 'update',
+  'add',
+  'addAll',
+  'insert',
+  'insertAll',
+  'remove',
+  'removeAt',
+  'removeLast',
+  'removeWhere',
+  'retainWhere',
+  'clear',
+  'sort',
+  'putIfAbsent',
+  'update',
 };
 
 /// In a ChangeNotifier method that calls notifyListeners, a field mutated
@@ -80,15 +101,23 @@ List<Hit> _inPlaceMutations(ParsedFile file, ClassDeclaration notifier) {
     for (final call in calls) {
       final target = switch (call.target) {
         SimpleIdentifier(:final name) => name,
-        PropertyAccess(target: ThisExpression(), :final propertyName) => propertyName.name,
+        PropertyAccess(target: ThisExpression(), :final propertyName) =>
+          propertyName.name,
         _ => null,
       };
-      if (target != null && fields.contains(target) && _mutators.contains(call.methodName.name)) {
-        hits.add(syntaxHit(file, call,
+      if (target != null &&
+          fields.contains(target) &&
+          _mutators.contains(call.methodName.name)) {
+        hits.add(
+          syntaxHit(
+            file,
+            call,
             group: _state_provider_mutate.category,
             rule: _state_provider_mutate.id,
             fix: _state_provider_mutate.remediation,
-            evidence: 'field $target mutated in place before notifyListeners'));
+            evidence: 'field $target mutated in place before notifyListeners',
+          ),
+        );
       }
     }
   }

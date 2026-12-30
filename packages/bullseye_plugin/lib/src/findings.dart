@@ -38,11 +38,18 @@ List<BullseyeDiagnostic> findingsFor(
     return _cachedFindings = _remember(key, const []);
   }
   final file = (unit != null && lineInfo != null)
-      ? parseFromUnit(path: path, source: source, unit: unit, lineInfo: lineInfo)
+      ? parseFromUnit(
+          path: path,
+          source: source,
+          unit: unit,
+          lineInfo: lineInfo,
+        )
       : parseDart(path, source);
   // Same package scoping as the workspace scan. A fresh lookup each time,
   // so a pubspec edit takes effect without restarting the analysis server.
-  if (File(path).isAbsolute) file.dependencies = PackageDependencies().forFile(path);
+  if (File(path).isAbsolute) {
+    file.dependencies = PackageDependencies().forFile(path);
+  }
   final hits = <Hit>[
     for (final plugin in [languagePlugin, ...bullseyePlugins])
       if (plugin.appliesTo(file)) ...plugin.scan(file),
@@ -175,7 +182,12 @@ List<BullseyeDiagnostic> _known(
   CompilationUnit? unit,
   LineInfo? lineInfo,
 ) => [
-  for (final finding in findingsFor(path, source, unit: unit, lineInfo: lineInfo))
+  for (final finding in findingsFor(
+    path,
+    source,
+    unit: unit,
+    lineInfo: lineInfo,
+  ))
     if (codeFor(finding.rule) != null) finding,
 ];
 

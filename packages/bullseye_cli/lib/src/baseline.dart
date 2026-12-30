@@ -34,18 +34,26 @@ final class FindingsBaseline {
     }
     final entries = decoded['entries'];
     if (entries is! List) {
-      throw const FormatException('Baseline file must contain an "entries" list');
+      throw const FormatException(
+        'Baseline file must contain an "entries" list',
+      );
     }
     final counts = <(String, String), int>{};
     for (final entry in entries) {
       if (entry is! Map<String, Object?>) {
-        throw const FormatException('Each baseline entry must be a JSON object');
+        throw const FormatException(
+          'Each baseline entry must be a JSON object',
+        );
       }
       final file = entry['file'];
       final rule = entry['rule'];
       final count = entry['count'];
-      if (file is! String || file.isEmpty || rule is! String || rule.isEmpty ||
-          count is! int || count < 0) {
+      if (file is! String ||
+          file.isEmpty ||
+          rule is! String ||
+          rule.isEmpty ||
+          count is! int ||
+          count < 0) {
         throw const FormatException(
           'Baseline entry requires non-empty string "file", "rule", and non-negative int "count"',
         );

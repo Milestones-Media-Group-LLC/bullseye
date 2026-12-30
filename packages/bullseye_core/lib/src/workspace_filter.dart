@@ -15,7 +15,12 @@ final class WorkspaceFileFilter {
   const WorkspaceFileFilter._(this._rules);
 
   static const skippedDirectories = {
-    '.dart_tool', 'build', '.bullseye', '.unslop', '.git', 'node_modules',
+    '.dart_tool',
+    'build',
+    '.bullseye',
+    '.unslop',
+    '.git',
+    'node_modules',
     'vendor',
   };
 

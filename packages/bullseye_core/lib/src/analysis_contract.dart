@@ -1,7 +1,14 @@
 import 'model.dart';
 
-enum RuleClassification { correctness, architecturePolicy, probableAntiPattern, styleAdvisory }
+enum RuleClassification {
+  correctness,
+  architecturePolicy,
+  probableAntiPattern,
+  styleAdvisory,
+}
+
 enum RuleScope { file, workspace }
+
 enum EvidenceCapability { pattern, syntax, semantic, graph, policy }
 
 /// Stable identity and declared requirements; not a claim of evaluated evidence.
@@ -32,10 +39,18 @@ final class RuleDefinition {
 }
 
 String _relativePath(String path) {
-  if (path.isEmpty || path.contains('\\') || path.contains(':') ||
+  if (path.isEmpty ||
+      path.contains('\\') ||
+      path.contains(':') ||
       path.contains('\u0000') ||
-      path.split('/').any((part) => part.isEmpty || part == '.' || part == '..')) {
-    throw ArgumentError.value(path, 'path', 'Expected normalized workspace-relative path');
+      path
+          .split('/')
+          .any((part) => part.isEmpty || part == '.' || part == '..')) {
+    throw ArgumentError.value(
+      path,
+      'path',
+      'Expected normalized workspace-relative path',
+    );
   }
   return path;
 }
@@ -43,7 +58,7 @@ String _relativePath(String path) {
 /// Zero-based UTF-16 code-unit offsets; line and column projections are one-based.
 final class SourceSpan {
   SourceSpan({required String path, required this.offset, required this.length})
-      : path = _relativePath(path) {
+    : path = _relativePath(path) {
     if (offset < 0 || length < 0) {
       throw ArgumentError('Source offsets and lengths must be nonnegative');
     }
@@ -98,7 +113,8 @@ final class SyntaxEvidence extends Evidence {
 
 /// Identity must come from an actual resolved element, not a textual name match.
 final class SemanticEvidence extends Evidence {
-  const SemanticEvidence(super.description, {
+  const SemanticEvidence(
+    super.description, {
     required this.libraryUri,
     required this.symbolId,
     required SourceSpan super.span,
@@ -111,15 +127,22 @@ final class SemanticEvidence extends Evidence {
 }
 
 final class GraphEvidence extends Evidence {
-  GraphEvidence(super.description, {required Iterable<String> nodeIds, super.span})
-      : nodeIds = List.unmodifiable(nodeIds);
+  GraphEvidence(
+    super.description, {
+    required Iterable<String> nodeIds,
+    super.span,
+  }) : nodeIds = List.unmodifiable(nodeIds);
   final List<String> nodeIds;
   @override
   EvidenceCapability get capability => EvidenceCapability.graph;
 }
 
 final class PolicyEvidence extends Evidence {
-  const PolicyEvidence(super.description, {required this.constraintId, super.span});
+  const PolicyEvidence(
+    super.description, {
+    required this.constraintId,
+    super.span,
+  });
   final String constraintId;
   @override
   EvidenceCapability get capability => EvidenceCapability.policy;
@@ -138,8 +161,9 @@ final class Finding {
     if (id.isEmpty || observation.isEmpty || this.evidence.isEmpty) {
       throw ArgumentError('A finding needs identity, observation and evidence');
     }
-    if (!this.evidence.any((item) =>
-        item.capability == rule.requiredCapability)) {
+    if (!this.evidence.any(
+      (item) => item.capability == rule.requiredCapability,
+    )) {
       throw ArgumentError('Finding lacks the required evidence capability');
     }
   }
@@ -163,7 +187,7 @@ final class AnalysisComplete<T> extends AnalysisOutcome<T> {
 
 final class AnalysisPartial<T> extends AnalysisOutcome<T> {
   AnalysisPartial(this.value, Iterable<String> limitations)
-      : limitations = List.unmodifiable(limitations) {
+    : limitations = List.unmodifiable(limitations) {
     if (this.limitations.isEmpty) {
       throw ArgumentError('Partial analysis requires a limitation');
     }
@@ -190,7 +214,8 @@ final class AnalysisSnapshot {
     required Map<String, String> sources,
     required Map<EvidenceCapability, AnalysisOutcome<void>> capabilities,
   }) : sources = Map.unmodifiable({
-         for (final entry in sources.entries) _relativePath(entry.key): entry.value,
+         for (final entry in sources.entries)
+           _relativePath(entry.key): entry.value,
        }),
        capabilities = Map.unmodifiable(capabilities);
 

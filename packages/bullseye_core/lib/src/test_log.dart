@@ -42,7 +42,9 @@ String summarizeTests(String raw) {
       final id = decoded['testID'];
       final result = decoded['result'];
       if (id is int && result == 'success') passed++;
-      if (id is int && (result == 'failure' || result == 'error')) failed.add(id);
+      if (id is int && (result == 'failure' || result == 'error')) {
+        failed.add(id);
+      }
     }
   }
 
@@ -54,7 +56,9 @@ String summarizeTests(String raw) {
   }
 
   final buffer = StringBuffer()
-    ..writeln('test: $passed passed, ${failed.length} failed. Showing failures only.');
+    ..writeln(
+      'test: $passed passed, ${failed.length} failed. Showing failures only.',
+    );
   for (final id in failed) {
     buffer.writeln('- ${names[id] ?? 'test $id'}');
     if (stacks[id] case final frame?) buffer.writeln('  $frame');

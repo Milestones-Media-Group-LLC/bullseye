@@ -17,17 +17,23 @@ class RiverpodPlugin extends BullseyePlugin {
   ];
 
   const RiverpodPlugin()
-      : super(
-          id: 'riverpod',
-          advice: 'Notifier of the sealed union, ConsumerWidget view',
-        );
+    : super(
+        id: 'riverpod',
+        advice: 'Notifier of the sealed union, ConsumerWidget view',
+      );
 
   @override
-  Set<String> get packages => const {'riverpod', 'flutter_riverpod', 'hooks_riverpod'};
+  Set<String> get packages => const {
+    'riverpod',
+    'flutter_riverpod',
+    'hooks_riverpod',
+  };
 
   @override
   String? stackOf(String pubspec) {
-    if (pubspec.contains('flutter_riverpod') || pubspec.contains('hooks_riverpod') || pubspec.contains('\nriverpod:')) {
+    if (pubspec.contains('flutter_riverpod') ||
+        pubspec.contains('hooks_riverpod') ||
+        pubspec.contains('\nriverpod:')) {
       return id;
     }
     return null;
@@ -37,14 +43,20 @@ class RiverpodPlugin extends BullseyePlugin {
   String? ownerOf(TypeDecl type) {
     final name = type.supertype ?? '';
     if (name == 'ChangeNotifier') return null;
-    if (name == 'ConsumerWidget' || name == 'ConsumerStatefulWidget' || name == 'HookConsumerWidget') return id;
+    if (name == 'ConsumerWidget' ||
+        name == 'ConsumerStatefulWidget' ||
+        name == 'HookConsumerWidget') {
+      return id;
+    }
     if (name.contains('Notifier')) return id;
     return null;
   }
 
   @override
   void annotate(ParsedFile file, Set<String> owners) {
-    if (imports(file, 'flutter_riverpod') || imports(file, 'hooks_riverpod')) owners.add('imports riverpod');
+    if (imports(file, 'flutter_riverpod') || imports(file, 'hooks_riverpod')) {
+      owners.add('imports riverpod');
+    }
   }
 
   @override
@@ -56,7 +68,9 @@ class RiverpodPlugin extends BullseyePlugin {
       LineRule(
         group: _state_async_value_and_union.category,
         rule: _state_async_value_and_union.id,
-        pattern: declaresUnion ? r'\bAsyncValue\s*<' : r'\bAsyncValue\s*<\s*\w*(?:State|Status)\s*>',
+        pattern: declaresUnion
+            ? r'\bAsyncValue\s*<'
+            : r'\bAsyncValue\s*<\s*\w*(?:State|Status)\s*>',
         fix: _state_async_value_and_union.remediation,
       ),
       LineRule(
@@ -84,28 +98,36 @@ class RiverpodPlugin extends BullseyePlugin {
         fix: _state_riverpod_hooks_state.remediation,
       ),
     ]);
-    hits.removeWhere((hit) => hit.rule == _state_riverpod_family_without_autodispose.id && _line(file, hit.line).contains('autoDispose'));
+    hits.removeWhere(
+      (hit) =>
+          hit.rule == _state_riverpod_family_without_autodispose.id &&
+          _line(file, hit.line).contains('autoDispose'),
+    );
     for (final span in file.buildSpans) {
       final body = _span(file, span);
       if (body.contains('ref.read(') && !body.contains('.notifier')) {
-        hits.add(Hit(
-          group: _state_riverpod_read_in_build.category,
-        rule: _state_riverpod_read_in_build.id,
-          file: file.path,
-          line: span.startLine,
-          fix: _state_riverpod_read_in_build.remediation,
-        ));
+        hits.add(
+          Hit(
+            group: _state_riverpod_read_in_build.category,
+            rule: _state_riverpod_read_in_build.id,
+            file: file.path,
+            line: span.startLine,
+            fix: _state_riverpod_read_in_build.remediation,
+          ),
+        );
         break;
       }
     }
     if (RegExp(r'\bclass\s+App(Notifier|Controller)\b').hasMatch(file.code)) {
-      hits.add(Hit(
-        group: _state_riverpod_god_notifier.category,
-        rule: _state_riverpod_god_notifier.id,
-        file: file.path,
-        line: 1,
-        fix: _state_riverpod_god_notifier.remediation,
-      ));
+      hits.add(
+        Hit(
+          group: _state_riverpod_god_notifier.category,
+          rule: _state_riverpod_god_notifier.id,
+          file: file.path,
+          line: 1,
+          fix: _state_riverpod_god_notifier.remediation,
+        ),
+      );
     }
     return hits;
   }
@@ -150,7 +172,8 @@ final _state_riverpod_watch_in_callback = RuleDefinition(
   scope: RuleScope.file,
   defaultSeverity: Severity.warning,
   requiredCapability: EvidenceCapability.pattern,
-  remediation: 'ref.watch in build. ref.read of the notifier inside the callback.',
+  remediation:
+      'ref.watch in build. ref.read of the notifier inside the callback.',
 );
 
 final _state_riverpod_family_without_autodispose = RuleDefinition(
@@ -170,7 +193,8 @@ final _state_riverpod_hooks_state = RuleDefinition(
   scope: RuleScope.file,
   defaultSeverity: Severity.warning,
   requiredCapability: EvidenceCapability.pattern,
-  remediation: 'useState is local widget state. The screen mode stays in the Notifier.',
+  remediation:
+      'useState is local widget state. The screen mode stays in the Notifier.',
 );
 
 final _state_riverpod_read_in_build = RuleDefinition(

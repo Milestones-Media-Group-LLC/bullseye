@@ -18,7 +18,13 @@ final class IgnoreFormatException extends FormatException {
 }
 
 final class IgnoreRule {
-  IgnoreRule._(this.source, this._parts, this._anchored, this.negated, this.dirOnly);
+  IgnoreRule._(
+    this.source,
+    this._parts,
+    this._anchored,
+    this.negated,
+    this.dirOnly,
+  );
 
   final String source;
   final List<_Part> _parts;
@@ -50,7 +56,8 @@ final class IgnoreRules {
       if (rule == null) continue;
       if (rules.length >= maxIgnorePatterns) {
         throw IgnoreFormatException(
-            '$origin has more than $maxIgnorePatterns patterns');
+          '$origin has more than $maxIgnorePatterns patterns',
+        );
       }
       rules.add(rule);
     }
@@ -90,7 +97,8 @@ IgnoreRule? _parseLine(String raw, String origin) {
   if (line.isEmpty || line.startsWith('#')) return null;
   if (line.length > maxIgnorePatternLength) {
     throw IgnoreFormatException(
-        '$origin pattern exceeds $maxIgnorePatternLength characters');
+      '$origin pattern exceeds $maxIgnorePatternLength characters',
+    );
   }
   if (line.contains('\u0000')) {
     throw IgnoreFormatException('$origin pattern contains NUL', line);
@@ -115,10 +123,17 @@ IgnoreRule? _parseLine(String raw, String origin) {
   final parts = line.split('/');
   if (parts.any((p) => p.isEmpty || p == '.' || p == '..')) {
     throw IgnoreFormatException(
-        '$origin pattern has an empty, "." or ".." segment', raw);
+      '$origin pattern has an empty, "." or ".." segment',
+      raw,
+    );
   }
-  return IgnoreRule._(raw, [for (final p in parts) _Part.parse(p, raw, origin)],
-      anchored, negated, dirOnly);
+  return IgnoreRule._(
+    raw,
+    [for (final p in parts) _Part.parse(p, raw, origin)],
+    anchored,
+    negated,
+    dirOnly,
+  );
 }
 
 /// One path segment of a pattern: `**` or a glob over a single segment.
@@ -145,7 +160,9 @@ final class _Part {
         case '\\':
           if (i + 1 >= glob.length) {
             throw IgnoreFormatException(
-                '$origin pattern ends with a lone backslash', raw);
+              '$origin pattern ends with a lone backslash',
+              raw,
+            );
           }
           i++;
           tokens.add(_Token.literal(glob.codeUnitAt(i)));
@@ -190,14 +207,31 @@ final class _Part {
 }
 
 final class _Token {
-  const _Token.star() : isStar = true, _kind = 0, _char = 0, _ranges = const [], _negate = false;
-  const _Token.any() : isStar = false, _kind = 1, _char = 0, _ranges = const [], _negate = false;
-  const _Token.literal(this._char) : isStar = false, _kind = 2, _ranges = const [], _negate = false;
+  const _Token.star()
+    : isStar = true,
+      _kind = 0,
+      _char = 0,
+      _ranges = const [],
+      _negate = false;
+  const _Token.any()
+    : isStar = false,
+      _kind = 1,
+      _char = 0,
+      _ranges = const [],
+      _negate = false;
+  const _Token.literal(this._char)
+    : isStar = false,
+      _kind = 2,
+      _ranges = const [],
+      _negate = false;
   _Token.charClass(String body)
-      : isStar = false, _kind = 3, _char = 0,
-        _negate = body.startsWith('!') || body.startsWith('^'),
-        _ranges = _parseRanges(
-            body.startsWith('!') || body.startsWith('^') ? body.substring(1) : body);
+    : isStar = false,
+      _kind = 3,
+      _char = 0,
+      _negate = body.startsWith('!') || body.startsWith('^'),
+      _ranges = _parseRanges(
+        body.startsWith('!') || body.startsWith('^') ? body.substring(1) : body,
+      );
 
   final bool isStar;
   final int _kind;
@@ -206,10 +240,10 @@ final class _Token {
   final bool _negate;
 
   bool accepts(int unit) => switch (_kind) {
-        1 => true,
-        2 => unit == _char,
-        _ => _ranges.any((r) => unit >= r.$1 && unit <= r.$2) != _negate,
-      };
+    1 => true,
+    2 => unit == _char,
+    _ => _ranges.any((r) => unit >= r.$1 && unit <= r.$2) != _negate,
+  };
 
   static List<(int, int)> _parseRanges(String body) {
     final out = <(int, int)>[];
@@ -251,7 +285,9 @@ bool _matchParts(List<_Part> parts, List<String> segments) {
         }
         return false;
       }
-      return j < segments.length && part.matches(segments[j]) && go(i + 1, j + 1);
+      return j < segments.length &&
+          part.matches(segments[j]) &&
+          go(i + 1, j + 1);
     }();
   }
 

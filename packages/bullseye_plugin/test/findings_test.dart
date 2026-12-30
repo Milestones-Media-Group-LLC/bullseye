@@ -49,15 +49,21 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
         .scan(parseDart('lib/state.dart', source))
         .where((hit) => hit.rule == 'state.flag_soup')
         .toList();
-    final pluginHits = findingsFor('lib/state.dart', source)
-        .where((hit) => hit.rule == 'state.flag_soup')
-        .toList();
+    final pluginHits = findingsFor(
+      'lib/state.dart',
+      source,
+    ).where((hit) => hit.rule == 'state.flag_soup').toList();
 
     expect(coreHits, hasLength(2));
     expect(pluginHits, hasLength(2));
-    expect(coreHits.every((hit) => hit.confidence == Confidence.syntactic), isTrue);
     expect(
-      pluginHits.map((hit) => parseDart('lib/state.dart', source).lineOf(hit.offset)),
+      coreHits.every((hit) => hit.confidence == Confidence.syntactic),
+      isTrue,
+    );
+    expect(
+      pluginHits.map(
+        (hit) => parseDart('lib/state.dart', source).lineOf(hit.offset),
+      ),
       coreHits.map((hit) => hit.line),
     );
   });
@@ -86,27 +92,30 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
     );
   });
 
-  test('native codes are the file catalog and unknown ids are not bullseye', () {
-    final fileIds = bullseyeRuleRegistry
-        .forScope(RuleScope.file)
-        .map((rule) => rule.id)
-        .toSet();
-    expect(bullseyeCodes.map((code) => code.lowerCaseName), [
-      for (final rule in bullseyeRuleRegistry.forScope(RuleScope.file))
-        rule.diagnosticName,
-    ]);
-    expect(
-      bullseyeCodes.map((code) => code.lowerCaseName),
-      isNot(contains('bullseye')),
-    );
-    expect(
-      bullseyeCodes.map((code) => code.lowerCaseName),
-      isNot(contains('melos_flutter_import_in_dart_package')),
-    );
-    expect(fileIds, isNot(contains('melos.flutter_import_in_dart_package')));
-    expect(codeFor('not.a.rule'), isNull);
-    expect(codeFor('melos.flutter_import_in_dart_package'), isNull);
-  });
+  test(
+    'native codes are the file catalog and unknown ids are not bullseye',
+    () {
+      final fileIds = bullseyeRuleRegistry
+          .forScope(RuleScope.file)
+          .map((rule) => rule.id)
+          .toSet();
+      expect(bullseyeCodes.map((code) => code.lowerCaseName), [
+        for (final rule in bullseyeRuleRegistry.forScope(RuleScope.file))
+          rule.diagnosticName,
+      ]);
+      expect(
+        bullseyeCodes.map((code) => code.lowerCaseName),
+        isNot(contains('bullseye')),
+      );
+      expect(
+        bullseyeCodes.map((code) => code.lowerCaseName),
+        isNot(contains('melos_flutter_import_in_dart_package')),
+      );
+      expect(fileIds, isNot(contains('melos.flutter_import_in_dart_package')));
+      expect(codeFor('not.a.rule'), isNull);
+      expect(codeFor('melos.flutter_import_in_dart_package'), isNull);
+    },
+  );
 
   test('disabledRules suppresses and a later file is reread', () {
     final root = Directory.systemTemp.createTempSync('bullseye-native-');
@@ -124,19 +133,29 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       );
       expect(hidden.state, NativePolicyState.applied);
       expect(hidden.policyError, isNull);
-      expect(hidden.findings.map((hit) => hit.rule), isNot(contains('state.flag_soup')));
+      expect(
+        hidden.findings.map((hit) => hit.rule),
+        isNot(contains('state.flag_soup')),
+      );
       expect(hidden.findings.map((hit) => hit.rule), contains('logic.print'));
       expect(codeFor('logic.print')!.severity, DiagnosticSeverity.WARNING);
 
-      File('${root.path}/bullseye.json').writeAsStringSync('{"disabledRules":["logic.print"]}');
+      File('${root.path}/bullseye.json')
+          .writeAsStringSync('{"disabledRules":["logic.print"]}');
       final reloaded = nativeReport(
         '${lib.path}/board.dart',
         source,
         root: root,
         relativePath: 'lib/board.dart',
       );
-      expect(reloaded.findings.map((hit) => hit.rule), contains('state.flag_soup'));
-      expect(reloaded.findings.map((hit) => hit.rule), isNot(contains('logic.print')));
+      expect(
+        reloaded.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
+      );
+      expect(
+        reloaded.findings.map((hit) => hit.rule),
+        isNot(contains('logic.print')),
+      );
     } finally {
       root.deleteSync(recursive: true);
     }
@@ -156,11 +175,13 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       );
       expect(broken.state, NativePolicyState.invalid);
       expect(broken.policyError, 'Invalid Bullseye policy');
-      expect(broken.findings.map((hit) => hit.rule), contains('state.flag_soup'));
-
-      File('${root.path}/bullseye.json').writeAsStringSync(
-        '{"disabledRules":["state.flag_soup"]}',
+      expect(
+        broken.findings.map((hit) => hit.rule),
+        contains('state.flag_soup'),
       );
+
+      File('${root.path}/bullseye.json')
+          .writeAsStringSync('{"disabledRules":["state.flag_soup"]}');
       final recovered = nativeReport(
         '${root.path}/lib/board.dart',
         source,
@@ -178,85 +199,95 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
     }
   });
 
-  test('missing and outside roots are unavailable and do not read a parent', () {
-    const source = 'class Model { bool isLoading = true; }\n';
-    final missing = nativeReport('/tmp/board.dart', source);
-    expect(missing.state, NativePolicyState.unavailable);
-    expect(missing.findings.map((hit) => hit.rule), contains('state.flag_soup'));
-
-    final root = Directory.systemTemp.createTempSync('bullseye-native-out-');
-    try {
-      File('${root.path}/bullseye.json').writeAsStringSync(
-        '{"disabledRules":["state.flag_soup"]}',
-      );
-      final outside = nativeReport(
-        '/tmp/board.dart',
-        source,
-        root: root,
-        relativePath: null,
-      );
-      expect(outside.state, NativePolicyState.unavailable);
-      expect(outside.findings.map((hit) => hit.rule), contains('state.flag_soup'));
-    } finally {
-      root.deleteSync(recursive: true);
-    }
-  });
-
-  test('workspace policy matches the CLI and a package root does not invent it', () {
-    final root = Directory.systemTemp.createTempSync('bullseye-native-ws-');
-    try {
-      final package = Directory('${root.path}/packages/a/lib')
-        ..createSync(recursive: true);
+  test(
+    'missing and outside roots are unavailable and do not read a parent',
+    () {
       const source = 'class Model { bool isLoading = true; }\n';
-      File('${package.path}/board.dart').writeAsStringSync(source);
-      File('${root.path}/bullseye.json').writeAsStringSync(
-        '{"disabledRules":["state.flag_soup"],"severity":{"logic.print":"error"}}',
-      );
-      final cli = mapDirectory(root).graph.hits.where(
-        (hit) => hit.rule == 'state.flag_soup',
-      );
-      expect(cli, isEmpty);
-
-      final fromWorkspace = nativeReport(
-        '${package.path}/board.dart',
-        source,
-        root: root,
-        relativePath: 'packages/a/lib/board.dart',
-      );
-      expect(fromWorkspace.state, NativePolicyState.applied);
+      final missing = nativeReport('/tmp/board.dart', source);
+      expect(missing.state, NativePolicyState.unavailable);
       expect(
-        fromWorkspace.findings.map((hit) => hit.rule),
-        isNot(contains('state.flag_soup')),
-      );
-
-      final fromPackage = nativeReport(
-        '${package.path}/board.dart',
-        source,
-        root: Directory('${root.path}/packages/a'),
-        relativePath: 'lib/board.dart',
-      );
-      expect(
-        fromPackage.findings.map((hit) => hit.rule),
+        missing.findings.map((hit) => hit.rule),
         contains('state.flag_soup'),
       );
-      expect(
-        selectPolicyRoot(
-          packageRoot: '${root.path}/packages/a',
-          analyzerWorkspaceRoot: root.path,
-        ),
-        root.path,
-      );
-      expect(
-        selectPolicyRoot(
-          packageRoot: '${root.path}/packages/a',
-          analyzerWorkspaceRoot: '/other',
-        ),
-        '${root.path}/packages/a',
-      );
-    } finally {
-      root.deleteSync(recursive: true);
-    }
-  });
+
+      final root = Directory.systemTemp.createTempSync('bullseye-native-out-');
+      try {
+        File('${root.path}/bullseye.json')
+            .writeAsStringSync('{"disabledRules":["state.flag_soup"]}');
+        final outside = nativeReport(
+          '/tmp/board.dart',
+          source,
+          root: root,
+          relativePath: null,
+        );
+        expect(outside.state, NativePolicyState.unavailable);
+        expect(
+          outside.findings.map((hit) => hit.rule),
+          contains('state.flag_soup'),
+        );
+      } finally {
+        root.deleteSync(recursive: true);
+      }
+    },
+  );
+
+  test(
+    'workspace policy matches the CLI and a package root does not invent it',
+    () {
+      final root = Directory.systemTemp.createTempSync('bullseye-native-ws-');
+      try {
+        final package = Directory('${root.path}/packages/a/lib')
+          ..createSync(recursive: true);
+        const source = 'class Model { bool isLoading = true; }\n';
+        File('${package.path}/board.dart').writeAsStringSync(source);
+        File('${root.path}/bullseye.json').writeAsStringSync(
+          '{"disabledRules":["state.flag_soup"],"severity":{"logic.print":"error"}}',
+        );
+        final cli = mapDirectory(root).graph.hits
+            .where((hit) => hit.rule == 'state.flag_soup');
+        expect(cli, isEmpty);
+
+        final fromWorkspace = nativeReport(
+          '${package.path}/board.dart',
+          source,
+          root: root,
+          relativePath: 'packages/a/lib/board.dart',
+        );
+        expect(fromWorkspace.state, NativePolicyState.applied);
+        expect(
+          fromWorkspace.findings.map((hit) => hit.rule),
+          isNot(contains('state.flag_soup')),
+        );
+
+        final fromPackage = nativeReport(
+          '${package.path}/board.dart',
+          source,
+          root: Directory('${root.path}/packages/a'),
+          relativePath: 'lib/board.dart',
+        );
+        expect(
+          fromPackage.findings.map((hit) => hit.rule),
+          contains('state.flag_soup'),
+        );
+        expect(
+          selectPolicyRoot(
+            packageRoot: '${root.path}/packages/a',
+            analyzerWorkspaceRoot: root.path,
+          ),
+          root.path,
+        );
+        expect(
+          selectPolicyRoot(
+            packageRoot: '${root.path}/packages/a',
+            analyzerWorkspaceRoot: '/other',
+          ),
+          '${root.path}/packages/a',
+        );
+      } finally {
+        root.deleteSync(recursive: true);
+      }
+    },
+  );
 
   test('linked policy files and directories are not followed', () {
     final parent = Directory.systemTemp.createTempSync('bullseye-native-link-');
@@ -264,7 +295,8 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       const source = 'class Model { bool isLoading = true; }\n';
       final real = Directory('${parent.path}/real')..createSync();
       Directory('${real.path}/lib').createSync();
-      Link('${real.path}/bullseye.json').createSync('${real.path}/bullseye.json');
+      Link('${real.path}/bullseye.json')
+          .createSync('${real.path}/bullseye.json');
       final linkedFile = nativeReport(
         '${real.path}/lib/board.dart',
         source,
@@ -279,9 +311,8 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       );
 
       final outside = Directory('${parent.path}/outside')..createSync();
-      Link('${outside.path}/bullseye.json').createSync(
-        '${outside.path}/bullseye.json',
-      );
+      Link('${outside.path}/bullseye.json')
+          .createSync('${outside.path}/bullseye.json');
       final nested = Directory('${parent.path}/nested')..createSync();
       Directory('${nested.path}/lib').createSync();
       Link('${nested.path}/lib/gone').createSync(outside.path);
@@ -326,9 +357,15 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
     try {
       const source = 'void f() { print(1); }\n';
       final files = [
-        'lib/a.dart', 'lib/a.g.dart', 'gen/b.dart', 'examples/c.dart',
-        'vendor/d.dart', 'lib/legacy_old.dart', 'lib/legacy_keep.dart',
-        '.dart_tool/e.dart', 'tool/f.dart',
+        'lib/a.dart',
+        'lib/a.g.dart',
+        'gen/b.dart',
+        'examples/c.dart',
+        'vendor/d.dart',
+        'lib/legacy_old.dart',
+        'lib/legacy_keep.dart',
+        '.dart_tool/e.dart',
+        'tool/f.dart',
       ];
       for (final f in files) {
         File('${root.path}/$f')
@@ -341,18 +378,18 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       File('${root.path}/bullseye.yaml').writeAsStringSync(
         'exclude:\n  - "**/legacy_*.dart"\n  - "!lib/legacy_keep.dart"\n',
       );
-      final scanned = mapDirectory(root, plugins: bullseyePlugins)
-          .graph
-          .nodes
+      final scanned = mapDirectory(root, plugins: bullseyePlugins).graph.nodes
           .where((n) => n['kind'] == 'file')
           .map((n) => n['name'] as String)
           .toSet();
       final viaPlugin = {
         for (final f in files)
-          if (nativeReport('${root.path}/$f', source,
-                  root: root, relativePath: f)
-              .findings
-              .isNotEmpty)
+          if (nativeReport(
+            '${root.path}/$f',
+            source,
+            root: root,
+            relativePath: f,
+          ).findings.isNotEmpty)
             f,
       };
       expect(viaPlugin, scanned);
@@ -385,12 +422,12 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
     final root = Directory.systemTemp.createTempSync('bullseye-memo-');
     try {
       final lib = Directory('${root.path}/lib')..createSync();
-      const source = 'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
+      const source =
+          'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
       final filePath = '${lib.path}/board.dart';
       File(filePath).writeAsStringSync(source);
-      File('${root.path}/bullseye.yaml').writeAsStringSync(
-        'disabledRules:\n  - state.flag_soup\n',
-      );
+      File('${root.path}/bullseye.yaml')
+          .writeAsStringSync('disabledRules:\n  - state.flag_soup\n');
 
       final unit = parseString(content: source).unit;
       final context = _ruleContextFor(
@@ -408,15 +445,16 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
       expect(flagSoup, isEmpty);
 
       // Mutate bullseye.yaml after the first visitor cached the report for unit.
-      File('${root.path}/bullseye.yaml').writeAsStringSync(
-        'disabledRules:\n  - logic.print\n',
-      );
+      File('${root.path}/bullseye.yaml')
+          .writeAsStringSync('disabledRules:\n  - logic.print\n');
       final printHits = _runRule(
         BullseyeRule(codeFor('logic.print')!),
         context,
         unit,
       );
-      expect(printHits.map((d) => d.diagnosticCode.lowerCaseName), ['logic_print']);
+      expect(printHits.map((d) => d.diagnosticCode.lowerCaseName), [
+        'logic_print',
+      ]);
 
       // Policy visitor on the same unit reuses the same cached report.
       File('${root.path}/bullseye.yaml').writeAsStringSync('extra: true\n');
@@ -431,12 +469,12 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
     final root = Directory.systemTemp.createTempSync('bullseye-reload-');
     try {
       final lib = Directory('${root.path}/lib')..createSync();
-      const source = 'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
+      const source =
+          'class Model { bool isLoading = true; }\nvoid f() { print(1); }\n';
       final filePath = '${lib.path}/board.dart';
       File(filePath).writeAsStringSync(source);
-      File('${root.path}/bullseye.yaml').writeAsStringSync(
-        'disabledRules:\n  - state.flag_soup\n',
-      );
+      File('${root.path}/bullseye.yaml')
+          .writeAsStringSync('disabledRules:\n  - state.flag_soup\n');
 
       final firstUnit = parseString(content: source).unit;
       final firstContext = _ruleContextFor(
@@ -446,18 +484,25 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
         rootPath: root.path,
       );
       expect(
-        _runRule(BullseyeRule(codeFor('state.flag_soup')!), firstContext, firstUnit),
+        _runRule(
+          BullseyeRule(codeFor('state.flag_soup')!),
+          firstContext,
+          firstUnit,
+        ),
         isEmpty,
       );
       expect(
-        _runRule(BullseyeRule(codeFor('logic.print')!), firstContext, firstUnit),
+        _runRule(
+          BullseyeRule(codeFor('logic.print')!),
+          firstContext,
+          firstUnit,
+        ),
         hasLength(1),
       );
 
       // Update bullseye.yaml and parse a fresh CompilationUnit.
-      File('${root.path}/bullseye.yaml').writeAsStringSync(
-        'disabledRules:\n  - logic.print\n',
-      );
+      File('${root.path}/bullseye.yaml')
+          .writeAsStringSync('disabledRules:\n  - logic.print\n');
       final secondUnit = parseString(content: source).unit;
       final secondContext = _ruleContextFor(
         filePath: filePath,
@@ -466,12 +511,19 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
         rootPath: root.path,
       );
       expect(
-        _runRule(BullseyeRule(codeFor('state.flag_soup')!), secondContext, secondUnit)
-            .map((d) => d.diagnosticCode.lowerCaseName),
+        _runRule(
+          BullseyeRule(codeFor('state.flag_soup')!),
+          secondContext,
+          secondUnit,
+        ).map((d) => d.diagnosticCode.lowerCaseName),
         ['state_flag_soup'],
       );
       expect(
-        _runRule(BullseyeRule(codeFor('logic.print')!), secondContext, secondUnit),
+        _runRule(
+          BullseyeRule(codeFor('logic.print')!),
+          secondContext,
+          secondUnit,
+        ),
         isEmpty,
       );
 
@@ -485,8 +537,11 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
         rootPath: root.path,
       );
       expect(
-        _runRule(BullseyePolicyRule(), thirdContext, thirdUnit)
-            .map((d) => d.diagnosticCode.lowerCaseName),
+        _runRule(
+          BullseyePolicyRule(),
+          thirdContext,
+          thirdUnit,
+        ).map((d) => d.diagnosticCode.lowerCaseName),
         ['bullseye_policy'],
       );
     } finally {
@@ -517,10 +572,12 @@ class _HomographyCalibrationDialogState extends State<_HomographyCalibrationDial
         root: root,
         relativePath: 'lib/board.dart',
       );
-      final expectedFlagSoup =
-          expected.findings.singleWhere((f) => f.rule == 'state.flag_soup');
-      final expectedPrint =
-          expected.findings.singleWhere((f) => f.rule == 'logic.print');
+      final expectedFlagSoup = expected.findings.singleWhere(
+        (f) => f.rule == 'state.flag_soup',
+      );
+      final expectedPrint = expected.findings.singleWhere(
+        (f) => f.rule == 'logic.print',
+      );
 
       final unit = parseString(content: source).unit;
       final context = _ruleContextFor(

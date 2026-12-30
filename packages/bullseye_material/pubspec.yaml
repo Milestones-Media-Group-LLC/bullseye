@@ -3,6 +3,13 @@ description: Material Design widget and theme anti-pattern rules for the Bullsey
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - flutter
+  - material-design
+  - lints
+  - static-analysis
+  - ui
 
 environment:
   sdk: ^3.14.0

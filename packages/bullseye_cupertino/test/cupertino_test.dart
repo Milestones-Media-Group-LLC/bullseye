@@ -14,7 +14,10 @@ class Page extends StatelessWidget {
   ]);
 }
 ''');
-    expect(bullseyePlugin.scan(parsed).map((hit) => hit.rule), contains('ux.cupertino.mixed_buttons'));
+    expect(
+      bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+      contains('ux.cupertino.mixed_buttons'),
+    );
   });
 
   test('package:cupertino_ui is cupertino too', () {
@@ -22,6 +25,9 @@ class Page extends StatelessWidget {
 import 'package:cupertino_ui/cupertino_ui.dart';
 final spinner = CupertinoActivityIndicator();
 ''');
-    expect(bullseyePlugin.scan(parsed).map((hit) => hit.rule), contains('ux.cupertino.spinner'));
+    expect(
+      bullseyePlugin.scan(parsed).map((hit) => hit.rule),
+      contains('ux.cupertino.spinner'),
+    );
   });
 }

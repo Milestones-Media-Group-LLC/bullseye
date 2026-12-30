@@ -86,8 +86,7 @@ final class Accepted extends Acceptance {
 
 final class Rejected extends Acceptance {
   final List<String> failedCheckIds;
-  Rejected(Iterable<String> ids)
-    : failedCheckIds = List.unmodifiable(ids) {
+  Rejected(Iterable<String> ids) : failedCheckIds = List.unmodifiable(ids) {
     if (failedCheckIds.isEmpty) {
       throw ArgumentError('Rejection requires a failed check ID.');
     }
@@ -151,7 +150,14 @@ final class BudgetExceeded extends Terminal {
   const BudgetExceeded._(super.progress) : super._();
 }
 
-enum PatchRejection { forbiddenPath, staleHash, duplicatePath, unsafeEntry, oversized, malformed }
+enum PatchRejection {
+  forbiddenPath,
+  staleHash,
+  duplicatePath,
+  unsafeEntry,
+  oversized,
+  malformed,
+}
 
 final class InvalidPatch extends Terminal {
   final PatchRejection reason;
@@ -266,13 +272,12 @@ final class CancelRun extends BenchmarkCommand {
   const CancelRun();
 }
 
-typedef Transition = ({
-  BenchmarkState state,
-  List<BenchmarkCommand> commands,
-});
+typedef Transition = ({BenchmarkState state, List<BenchmarkCommand> commands});
 
-Transition _step(BenchmarkState state, [List<BenchmarkCommand> commands = const []]) =>
-    (state: state, commands: List.unmodifiable(commands));
+Transition _step(
+  BenchmarkState state, [
+  List<BenchmarkCommand> commands = const [],
+]) => (state: state, commands: List.unmodifiable(commands));
 
 Transition _stop(Terminal state) => _step(state, const [CancelRun()]);
 
@@ -344,8 +349,9 @@ Transition reduce(BenchmarkState state, BenchmarkEvent event) {
       }
       return switch (event.outcome) {
         ContinueTurn() => _nextTurn(observed),
-        PatchReturned(:final patch) =>
-          _step(PatchReceived._(observed, patch), [ValidatePatch(patch)]),
+        PatchReturned(:final patch) => _step(PatchReceived._(observed, patch), [
+          ValidatePatch(patch),
+        ]),
       };
     }
   }
