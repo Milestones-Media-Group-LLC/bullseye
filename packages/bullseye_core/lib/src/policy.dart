@@ -9,18 +9,22 @@ import 'rule_registry.dart';
 sealed class PolicyDisposition {
   const PolicyDisposition();
 }
+
 final class ReportEligible extends PolicyDisposition {
   const ReportEligible(this.severity);
   final Severity severity;
 }
+
 final class ReportSuppressed extends PolicyDisposition {
   const ReportSuppressed(this.ruleId);
   final String ruleId;
 }
+
 final class ReportUnavailable extends PolicyDisposition {
   const ReportUnavailable(this.reason);
   final String reason;
 }
+
 final class PolicyDecision<T> {
   const PolicyDecision(this.raw, this.disposition);
   final T raw;
@@ -48,16 +52,24 @@ class RulePolicy {
   static RulePolicy _readDirectory(Directory root, {bool isRoot = false}) {
     final decoded = readConfigMap(root.path);
     if (decoded == null) return const RulePolicy();
-    if (decoded.keys.any((k) =>
-        k != 'disabledRules' && k != 'severity' &&
-        !(isRoot && _scanKeys.contains(k)))) {
+    if (decoded.keys.any(
+      (k) =>
+          k != 'disabledRules' &&
+          k != 'severity' &&
+          !(isRoot && _scanKeys.contains(k)),
+    )) {
       throw const FormatException('Invalid Bullseye policy');
     }
     final disabled = decoded['disabledRules'] ?? const [];
     final severity = decoded['severity'] ?? const {};
-    if (disabled is! List || disabled.any((v) => v is! String) ||
-        severity is! Map || severity.entries.any((e) => e.key is! String ||
-        !Severity.values.any((v) => v.name == e.value))) {
+    if (disabled is! List ||
+        disabled.any((v) => v is! String) ||
+        severity is! Map ||
+        severity.entries.any(
+          (e) =>
+              e.key is! String ||
+              !Severity.values.any((v) => v.name == e.value),
+        )) {
       throw const FormatException('Invalid rule policy values');
     }
     return RulePolicy(
@@ -76,11 +88,14 @@ class RulePolicy {
     severity: Map.unmodifiable({...severity, ...child.severity}),
   );
 
-  List<String> unknownRuleIds(RuleRegistry registry) =>
-      ({...disabled, ...severity.keys}
-          .where((id) => registry.find(id) == null).toList()..sort());
+  List<String> unknownRuleIds(RuleRegistry registry) => ({
+    ...disabled,
+    ...severity.keys,
+  }.where((id) => registry.find(id) == null).toList()..sort());
 
-  PolicyDisposition disposition(String ruleId, Severity defaultSeverity, {
+  PolicyDisposition disposition(
+    String ruleId,
+    Severity defaultSeverity, {
     required RuleScope ruleScope,
     required RuleScope contextScope,
   }) {
@@ -91,26 +106,40 @@ class RulePolicy {
     return ReportEligible(severity[ruleId] ?? defaultSeverity);
   }
 
-  PolicyDecision<Finding> evaluateFinding(Finding finding, {
+  PolicyDecision<Finding> evaluateFinding(
+    Finding finding, {
     required RuleScope contextScope,
-  }) => PolicyDecision(finding, disposition(
-    finding.rule.id, finding.rule.defaultSeverity,
-    ruleScope: finding.rule.scope, contextScope: contextScope,
-  ));
+  }) => PolicyDecision(
+    finding,
+    disposition(
+      finding.rule.id,
+      finding.rule.defaultSeverity,
+      ruleScope: finding.rule.scope,
+      contextScope: contextScope,
+    ),
+  );
 
-  PolicyDecision<Hit> evaluateHit(Hit hit, {
+  PolicyDecision<Hit> evaluateHit(
+    Hit hit, {
     RuleRegistry? registry,
     RuleScope contextScope = RuleScope.workspace,
   }) {
     final definition = registry?.find(hit.rule);
     if (contextScope == RuleScope.file && definition == null) {
-      return PolicyDecision(hit,
-          const ReportUnavailable('Rule scope is not registered'));
+      return PolicyDecision(
+        hit,
+        const ReportUnavailable('Rule scope is not registered'),
+      );
     }
-    return PolicyDecision(hit, disposition(hit.rule, hit.severity,
-      ruleScope: definition?.scope ?? RuleScope.workspace,
-      contextScope: contextScope,
-    ));
+    return PolicyDecision(
+      hit,
+      disposition(
+        hit.rule,
+        hit.severity,
+        ruleScope: definition?.scope ?? RuleScope.workspace,
+        contextScope: contextScope,
+      ),
+    );
   }
 
   /// Legacy API retains original ordering and JSON shape.
@@ -122,10 +151,16 @@ class RulePolicy {
 List<Hit> projectHits(Iterable<PolicyDecision<Hit>> decisions) => [
   for (final decision in decisions)
     if (decision.disposition case ReportEligible(:final severity))
-      Hit(group: decision.raw.group, rule: decision.raw.rule,
-          file: decision.raw.file, line: decision.raw.line, fix: decision.raw.fix,
-          severity: severity, confidence: decision.raw.confidence,
-          evidence: decision.raw.evidence),
+      Hit(
+        group: decision.raw.group,
+        rule: decision.raw.rule,
+        file: decision.raw.file,
+        line: decision.raw.line,
+        fix: decision.raw.fix,
+        severity: severity,
+        confidence: decision.raw.confidence,
+        evidence: decision.raw.evidence,
+      ),
 ];
 
 /// Immutable request-local lookup, bounded by the explicitly authorized root.
@@ -133,12 +168,13 @@ List<Hit> projectHits(Iterable<PolicyDecision<Hit>> decisions) => [
 /// Source files are not opened here.
 final class PolicySnapshot {
   PolicySnapshot._(Map<String, RulePolicy> policies, this.rootPolicy)
-      : _policies = Map.unmodifiable(policies);
+    : _policies = Map.unmodifiable(policies);
 
   final Map<String, RulePolicy> _policies;
   final RulePolicy rootPolicy;
 
-  factory PolicySnapshot.read(Directory root, {
+  factory PolicySnapshot.read(
+    Directory root, {
     required Iterable<String> paths,
   }) {
     if (FileSystemEntity.typeSync(root.path, followLinks: false) !=
@@ -164,28 +200,37 @@ final class PolicySnapshot {
         if (kind != FileSystemEntityType.directory) {
           throw const FileSystemException('Unsafe or missing policy directory');
         }
-        effective = directories.putIfAbsent(key,
-            () => effective.inherit(RulePolicy._readDirectory(dir)));
+        effective = directories.putIfAbsent(
+          key,
+          () => effective.inherit(RulePolicy._readDirectory(dir)),
+        );
       }
       policies[path] = effective;
     }
     return PolicySnapshot._(policies, rootPolicy);
   }
 
-  RulePolicy forPath(String path) => path == '.' ? rootPolicy :
-      _policies[path] ?? (throw ArgumentError.value(path, 'path',
-          'Path not included in policy snapshot'));
+  RulePolicy forPath(String path) => path == '.'
+      ? rootPolicy
+      : _policies[path] ??
+            (throw ArgumentError.value(
+              path,
+              'path',
+              'Path not included in policy snapshot',
+            ));
 
-  List<String> unknownRuleIds(RuleRegistry registry) =>
-      ({for (final policy in [rootPolicy, ..._policies.values])
-          ...policy.unknownRuleIds(registry)}.toList()..sort());
+  List<String> unknownRuleIds(RuleRegistry registry) => ({
+    for (final policy in [rootPolicy, ..._policies.values])
+      ...policy.unknownRuleIds(registry),
+  }.toList()..sort());
 
   static List<String> _directoryParts(String path) {
     if (path == '.') return const [];
     final directory = path.endsWith('/');
     final normalized = directory ? path.substring(0, path.length - 1) : path;
     final parts = normalized.split('/');
-    if (normalized.contains('\\') || normalized.contains(':') ||
+    if (normalized.contains('\\') ||
+        normalized.contains(':') ||
         normalized.contains('\u0000') ||
         parts.any((p) => p.isEmpty || p == '.' || p == '..')) {
       throw ArgumentError.value(path, 'path', 'Expected root-relative path');

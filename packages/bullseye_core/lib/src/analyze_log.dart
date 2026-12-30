@@ -39,7 +39,9 @@ String summarizeAnalyze(String raw) {
   final errors = issues.where((issue) => issue.severity == 'ERROR').length;
   final warnings = issues.where((issue) => issue.severity == 'WARNING').length;
   final buffer = StringBuffer()
-    ..writeln('analyze: ${issues.length} issues ($errors errors, $warnings warnings) across ${issues.map((issue) => issue.file).toSet().length} files.')
+    ..writeln(
+      'analyze: ${issues.length} issues ($errors errors, $warnings warnings) across ${issues.map((issue) => issue.file).toSet().length} files.',
+    )
     ..writeln('Read the locations below. Do not open the raw log.');
   for (final code in codes.take(15)) {
     final group = byCode[code]!;
@@ -50,7 +52,9 @@ String summarizeAnalyze(String raw) {
     }
     if (group.length > 3) buffer.writeln('  ${group.length - 3} more');
   }
-  if (codes.length > 15) buffer.writeln('- ${codes.length - 15} more codes omitted');
+  if (codes.length > 15) {
+    buffer.writeln('- ${codes.length - 15} more codes omitted');
+  }
   return buffer.toString().trimRight();
 }
 

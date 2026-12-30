@@ -3,6 +3,13 @@ description: Build runner code generator hook that wires Bullseye domain plugins
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - build-runner
+  - codegen
+  - static-analysis
+  - dart
+  - linter
 
 environment:
   sdk: ^3.14.0

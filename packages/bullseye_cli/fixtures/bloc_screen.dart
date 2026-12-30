@@ -13,7 +13,10 @@ class RouteBoardBloc extends Bloc<RouteBoardEvent, RouteBoardState> {
     on<RouteBoardOpened>(_open);
   }
 
-  Future<void> _open(RouteBoardOpened event, Emitter<RouteBoardState> emit) async {
+  Future<void> _open(
+    RouteBoardOpened event,
+    Emitter<RouteBoardState> emit,
+  ) async {
     final routes = await Future<List<String>>.value(const []);
     if (emit.isDone) return;
     emit(routes.isEmpty ? const RouteBoardLoading() : RouteBoardReady(routes));

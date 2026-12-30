@@ -9,8 +9,8 @@ class RegistryBuilder implements Builder {
 
   @override
   Map<String, List<String>> get buildExtensions => const {
-        'lib/bullseye_plugins.yaml': ['lib/src/generated/registry.g.dart'],
-      };
+    'lib/bullseye_plugins.yaml': ['lib/src/generated/registry.g.dart'],
+  };
 
   @override
   Future<void> build(BuildStep buildStep) async {

@@ -49,7 +49,10 @@ void main() {
   test('.bullseyeignore and exclude globs, with layered negation', () {
     write('.gitignore', 'gen/\n');
     write('.bullseyeignore', 'examples/\n');
-    write('bullseye.yaml', 'exclude:\n  - "**/legacy_*.dart"\n  - "!lib/legacy_keep.dart"\n');
+    write(
+      'bullseye.yaml',
+      'exclude:\n  - "**/legacy_*.dart"\n  - "!lib/legacy_keep.dart"\n',
+    );
     final f = load();
     expect(f.includesFile('examples/a.dart'), isFalse);
     expect(f.includesFile('lib/legacy_old.dart'), isFalse);
@@ -82,13 +85,16 @@ void main() {
     write('bullseye.yaml', 'exclude: []\n');
     write('lib/bullseye.yaml', 'exclude:\n  - x\n');
     expect(
-        () => PolicySnapshot.read(root, paths: ['lib/a.dart']),
-        throwsA(isA<FormatException>()));
+      () => PolicySnapshot.read(root, paths: ['lib/a.dart']),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('yaml policy keys match json behavior', () {
-    write('bullseye.yaml',
-        'disabledRules:\n  - logic.print\nseverity:\n  state.flag_soup: error\n');
+    write(
+      'bullseye.yaml',
+      'disabledRules:\n  - logic.print\nseverity:\n  state.flag_soup: error\n',
+    );
     final policy = RulePolicy.read(root);
     expect(policy.disabled, {'logic.print'});
     expect(policy.severity['state.flag_soup'], Severity.error);
@@ -105,8 +111,10 @@ void main() {
 
   test('non-directory root is refused', () {
     write('file', 'x');
-    expect(() => WorkspaceFileFilter.load(Directory('${root.path}/file')),
-        throwsA(isA<FileSystemException>()));
+    expect(
+      () => WorkspaceFileFilter.load(Directory('${root.path}/file')),
+      throwsA(isA<FileSystemException>()),
+    );
   });
 
   test('mapDirectory honors the filter', () {
@@ -115,7 +123,9 @@ void main() {
     write('.cache/dep/lib/b.dart', 'class B {}\n');
     write('.gitignore', '.cache/\n');
     final names = mapDirectory(root).graph.nodes
-        .where((n) => n['kind'] == 'file').map((n) => n['name']).toSet();
+        .where((n) => n['kind'] == 'file')
+        .map((n) => n['name'])
+        .toSet();
     expect(names, {'lib/a.dart'});
   });
 }

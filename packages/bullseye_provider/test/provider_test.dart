@@ -15,8 +15,10 @@ class AppState extends ChangeNotifier {
     expect(bullseyePlugin.ownerOf(parsed.types.single), 'provider');
   });
 
-  test('state.provider.mutate flags a field mutated in place, not one replaced', () {
-    final parsed = parseDart('lib/cart.dart', '''
+  test(
+    'state.provider.mutate flags a field mutated in place, not one replaced',
+    () {
+      final parsed = parseDart('lib/cart.dart', '''
 class Cart extends ChangeNotifier {
   List<String> items = [];
   final _log = <String>[];
@@ -32,9 +34,11 @@ class Cart extends ChangeNotifier {
   void trace(String line) => _log.add(line);
 }
 ''');
-    final lines = bullseyePlugin.scan(parsed)
-        .where((hit) => hit.rule == 'state.provider.mutate')
-        .map((hit) => hit.line);
-    expect(lines, [5]);
-  });
+      final lines = bullseyePlugin
+          .scan(parsed)
+          .where((hit) => hit.rule == 'state.provider.mutate')
+          .map((hit) => hit.line);
+      expect(lines, [5]);
+    },
+  );
 }

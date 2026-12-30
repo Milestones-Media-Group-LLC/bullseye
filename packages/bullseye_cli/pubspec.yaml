@@ -3,6 +3,13 @@ description: Bullseye static analysis CLI binary that assembles domain plugins a
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - flutter
+  - dart
+  - static-analysis
+  - linter
+  - cli
 
 environment:
   sdk: ^3.14.0

@@ -29,9 +29,11 @@ String? invokedTypeName(AstNode node) {
   switch (node) {
     case InstanceCreationExpression(:final constructorName):
       return constructorName.type.name.lexeme;
-    case MethodInvocation(target: null, :final methodName) when _capitalized(methodName.name):
+    case MethodInvocation(target: null, :final methodName)
+        when _capitalized(methodName.name):
       return methodName.name;
-    case MethodInvocation(target: SimpleIdentifier(:final name)) when _capitalized(name):
+    case MethodInvocation(target: SimpleIdentifier(:final name))
+        when _capitalized(name):
       return name;
   }
   return null;
@@ -45,7 +47,9 @@ Expression? namedArgument(AstNode call, String name) {
     _ => null,
   };
   for (final argument in arguments?.arguments ?? const <Argument>[]) {
-    if (argument is NamedArgument && argument.name.lexeme == name) return argument.argumentExpression;
+    if (argument is NamedArgument && argument.name.lexeme == name) {
+      return argument.argumentExpression;
+    }
   }
   return null;
 }
@@ -55,7 +59,11 @@ Expression? namedArgument(AstNode call, String name) {
 /// condition reads [flag] without negating it.
 bool guardedBy(AstNode node, String flag) {
   AstNode child = node;
-  for (var parent = node.parent; parent != null; child = parent, parent = parent.parent) {
+  for (
+    var parent = node.parent;
+    parent != null;
+    child = parent, parent = parent.parent
+  ) {
     final guarded = switch (parent) {
       IfStatement(:final expression, :final thenStatement) =>
         identical(child, thenStatement) && _reads(expression, flag),
@@ -88,10 +96,7 @@ List<AstNode> ownNodes(FunctionBody body) {
 
 /// A single field variable declared on a [ClassDeclaration].
 class ClassField {
-  const ClassField({
-    required this.declaration,
-    required this.variable,
-  });
+  const ClassField({required this.declaration, required this.variable});
 
   final FieldDeclaration declaration;
   final VariableDeclaration variable;
@@ -122,7 +127,10 @@ List<ClassField> classFields(
 
 /// Whether [variable] in [declaration] has an explicit `bool` type annotation
 /// or an inferred boolean literal initializer (e.g. `var _loading = false`).
-bool isBooleanField(FieldDeclaration declaration, VariableDeclaration variable) {
+bool isBooleanField(
+  FieldDeclaration declaration,
+  VariableDeclaration variable,
+) {
   final type = declaration.fields.type;
   if (type != null) return typeAnnotationName(type) == 'bool';
   return variable.initializer is BooleanLiteral;
@@ -162,7 +170,9 @@ bool isSealedSubtype(ClassDeclaration node, Set<String> sealedNames) {
   final superclass = superclassName(node);
   if (superclass != null && sealedNames.contains(superclass)) return true;
   final interfaces = node.implementsClause?.interfaces ?? const <NamedType>[];
-  if (interfaces.any((type) => sealedNames.contains(type.name.lexeme))) return true;
+  if (interfaces.any((type) => sealedNames.contains(type.name.lexeme))) {
+    return true;
+  }
   final mixins = node.withClause?.mixinTypes ?? const <NamedType>[];
   return mixins.any((type) => sealedNames.contains(type.name.lexeme));
 }
@@ -172,8 +182,12 @@ String? superclassName(ClassDeclaration node) =>
     node.extendsClause?.superclass.name.lexeme;
 
 bool _capitalized(String name) {
-  final first = name.startsWith('_') ? (name.length > 1 ? name[1] : '') : name[0];
-  return first.isNotEmpty && first.toUpperCase() == first && first.toLowerCase() != first;
+  final first = name.startsWith('_')
+      ? (name.length > 1 ? name[1] : '')
+      : name[0];
+  return first.isNotEmpty &&
+      first.toUpperCase() == first &&
+      first.toLowerCase() != first;
 }
 
 bool _reads(Expression condition, String flag) {

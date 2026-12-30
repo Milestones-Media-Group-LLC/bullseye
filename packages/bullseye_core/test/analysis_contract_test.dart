@@ -20,8 +20,14 @@ void main() {
     final span = SourceSpan(path: 'lib/a.dart', offset: 5, length: 1);
     expect(span.locate('a\r\n😀b'), (line: 2, column: 3));
     expect(() => span.locate('a'), throwsRangeError);
-    expect(() => SourceSpan(path: '../a.dart', offset: 0, length: 1), throwsArgumentError);
-    expect(() => SourceSpan(path: 'lib/a.dart', offset: -1, length: 1), throwsArgumentError);
+    expect(
+      () => SourceSpan(path: '../a.dart', offset: 0, length: 1),
+      throwsArgumentError,
+    );
+    expect(
+      () => SourceSpan(path: 'lib/a.dart', offset: -1, length: 1),
+      throwsArgumentError,
+    );
   });
 
   test('workspace evidence can omit a source span', () {
@@ -31,37 +37,66 @@ void main() {
   });
 
   test('pattern evidence cannot satisfy a semantic requirement', () {
-    expect(() => Finding(
-      id: 'one', rule: rule(EvidenceCapability.semantic),
-      observation: 'A declaration', evidence: [const PatternEvidence('name match')],
-    ), throwsArgumentError);
+    expect(
+      () => Finding(
+        id: 'one',
+        rule: rule(EvidenceCapability.semantic),
+        observation: 'A declaration',
+        evidence: [const PatternEvidence('name match')],
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('finding and snapshot defensively copy input collections', () {
     final evidence = <Evidence>[const PatternEvidence('match')];
-    final finding = Finding(id: 'one', rule: rule(EvidenceCapability.pattern),
-      observation: 'Observed flag', evidence: evidence);
+    final finding = Finding(
+      id: 'one',
+      rule: rule(EvidenceCapability.pattern),
+      observation: 'Observed flag',
+      evidence: evidence,
+    );
     evidence.clear();
     expect(finding.evidence, hasLength(1));
     expect(() => finding.evidence.clear(), throwsUnsupportedError);
     final sources = {'lib/a.dart': 'class A {}'};
-    final snapshot = AnalysisSnapshot(id: 's1', sources: sources, capabilities: {});
+    final snapshot = AnalysisSnapshot(
+      id: 's1',
+      sources: sources,
+      capabilities: {},
+    );
     sources.clear();
     expect(snapshot.sources, hasLength(1));
-    expect(snapshot.availability(EvidenceCapability.semantic), isA<AnalysisUnavailable<void>>());
+    expect(
+      snapshot.availability(EvidenceCapability.semantic),
+      isA<AnalysisUnavailable<void>>(),
+    );
   });
 
   test('partial outcome requires a limitation', () {
     expect(() => AnalysisPartial<int>(1, []), throwsArgumentError);
-    expect(AnalysisPartial<int>(1, ['unresolved package']).limitations, hasLength(1));
+    expect(
+      AnalysisPartial<int>(1, ['unresolved package']).limitations,
+      hasLength(1),
+    );
   });
 
   test('legacy Hit wire format remains unchanged', () {
-    const hit = Hit(group: 'state', rule: 'state.flag_soup', file: 'a.dart',
-      line: 2, fix: 'Use explicit state.');
+    const hit = Hit(
+      group: 'state',
+      rule: 'state.flag_soup',
+      file: 'a.dart',
+      line: 2,
+      fix: 'Use explicit state.',
+    );
     expect(hit.toJson(), {
-      'group': 'state', 'rule': 'state.flag_soup', 'file': 'a.dart', 'line': 2,
-      'fix': 'Use explicit state.', 'severity': 'warning', 'confidence': 'heuristic',
+      'group': 'state',
+      'rule': 'state.flag_soup',
+      'file': 'a.dart',
+      'line': 2,
+      'fix': 'Use explicit state.',
+      'severity': 'warning',
+      'confidence': 'heuristic',
     });
   });
 }

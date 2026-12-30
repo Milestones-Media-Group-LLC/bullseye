@@ -3,6 +3,13 @@ description: Melos monorepo workspace rules for Bullseye distinguishing Flutter 
 version: 0.1.0
 repository: https://github.com/Milestones-Media-Group-LLC/bullseye
 issue_tracker: https://github.com/Milestones-Media-Group-LLC/bullseye/issues
+homepage: https://milestones.media/technology
+topics:
+  - melos
+  - monorepo
+  - dart
+  - flutter
+  - static-analysis
 
 environment:
   sdk: ^3.14.0

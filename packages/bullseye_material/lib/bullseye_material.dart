@@ -62,9 +62,14 @@ class MaterialPlugin extends BullseyePlugin {
     // that has no app bar. One in a button, or under a kept bar, does not.
     final keepsBar = file.code.contains('appBar:');
     final lines = file.code.split('\n');
-    hits.removeWhere((hit) =>
-        hit.rule == _ux_fullscreen_spinner.id &&
-        (keepsBar || !lines.sublist(hit.line < 2 ? 0 : hit.line - 2, hit.line).any((line) => line.contains('Center('))));
+    hits.removeWhere(
+      (hit) =>
+          hit.rule == _ux_fullscreen_spinner.id &&
+          (keepsBar ||
+              !lines
+                  .sublist(hit.line < 2 ? 0 : hit.line - 2, hit.line)
+                  .any((line) => line.contains('Center('))),
+    );
     return hits;
   }
 }
@@ -116,7 +121,8 @@ final _ux_glass = RuleDefinition(
   scope: RuleScope.file,
   defaultSeverity: Severity.warning,
   requiredCapability: EvidenceCapability.pattern,
-  remediation: 'A raised surface and a hairline. Blur is the Material template.',
+  remediation:
+      'A raised surface and a hairline. Blur is the Material template.',
 );
 
 final _ux_material_card_elevation = RuleDefinition(

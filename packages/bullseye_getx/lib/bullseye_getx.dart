@@ -16,21 +16,24 @@ class GetxPlugin extends BullseyePlugin {
   ];
 
   const GetxPlugin()
-      : super(
-          id: 'getx',
-          advice: 'GetxController field plus update(), GetBuilder view',
-        );
+    : super(
+        id: 'getx',
+        advice: 'GetxController field plus update(), GetBuilder view',
+      );
 
   @override
   Set<String> get packages => const {'get'};
 
   @override
-  String? stackOf(String pubspec) => RegExp(r'^\s+get\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
+  String? stackOf(String pubspec) =>
+      RegExp(r'^\s+get\s*:', multiLine: true).hasMatch(pubspec) ? id : null;
 
   @override
   String? ownerOf(TypeDecl type) {
     final name = type.supertype ?? '';
-    if (name.contains('Getx') || name == 'GetView' || name == 'GetWidget') return id;
+    if (name.contains('Getx') || name == 'GetView' || name == 'GetWidget') {
+      return id;
+    }
     return null;
   }
 

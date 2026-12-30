@@ -4,14 +4,19 @@ import 'plugin.dart';
 /// Deterministic immutable catalog. No analyzer or transport dependency.
 final class RuleRegistry {
   RuleRegistry(Iterable<RuleDefinition> definitions)
-      : this._(List<RuleDefinition>.of(definitions)
-          ..sort((a, b) => a.id.compareTo(b.id)));
+    : this._(
+        List<RuleDefinition>.of(definitions)
+          ..sort((a, b) => a.id.compareTo(b.id)),
+      );
 
   RuleRegistry._(List<RuleDefinition> definitions)
-      : definitions = List.unmodifiable(definitions),
-        _byId = _index(definitions, (rule) => rule.id, 'rule ID'),
-        _byDiagnostic = _index(definitions, (rule) => rule.diagnosticName,
-            'diagnostic name') {
+    : definitions = List.unmodifiable(definitions),
+      _byId = _index(definitions, (rule) => rule.id, 'rule ID'),
+      _byDiagnostic = _index(
+        definitions,
+        (rule) => rule.diagnosticName,
+        'diagnostic name',
+      ) {
     if (_byDiagnostic.containsKey('bullseye')) {
       throw ArgumentError('The bullseye diagnostic name is reserved');
     }
@@ -44,9 +49,10 @@ final class RuleRegistry {
       definitions.where((rule) => rule.scope == scope);
 
   static Map<String, RuleDefinition> _index(
-      Iterable<RuleDefinition> definitions,
-      String Function(RuleDefinition) keyOf,
-      String kind) {
+    Iterable<RuleDefinition> definitions,
+    String Function(RuleDefinition) keyOf,
+    String kind,
+  ) {
     final result = <String, RuleDefinition>{};
     for (final rule in definitions) {
       final key = keyOf(rule);
