@@ -1,5 +1,9 @@
 ## 0.1.3 - 2026-12-22
 
+## 0.1.4
+
+- Publish pub.dev pana readiness improvements (formatting, example packages, and `bullseye_mcp` Dartdoc coverage).
+
 ### Bug Fixes
 
  - **core**: ignore nullable Future handle fields in state.flag_soup. ([cd75c1c5](https://github.com/Milestones-Media-Group-LLC/bullseye/commit/cd75c1c52693f646a9906a54492fb67e740f2fca))
